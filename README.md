@@ -153,6 +153,24 @@ go run ./cmd/midsave --app bin/badwriter.exe --check bin/check.exe --clean data.
 | `--seed` | replay the exact same crash times | random |
 | `--version` | print the version and exit | |
 
+### Try the Python example
+
+On macOS or Linux with Python 3, start from the repository root:
+
+```sh
+go build -o bin/midsave ./cmd/midsave
+work_dir="$(mktemp -d)"
+cp bin/midsave examples/python/writer.py examples/python/check.py "$work_dir/"
+cd "$work_dir"
+./midsave --app ./writer.py --check ./check.py --clean data.txt --runs 3 --seed 7
+MIDSAVE_TORN_WRITE=1 ./midsave --app ./writer.py --check ./check.py --clean data.txt --runs 3 --seed 7
+```
+
+The first run writes each full record in one call. The second pauses after
+writing the number and before writing the newline. The checker reports a
+broken record when the writer is killed during that pause. Both runs use
+a temporary copy so `--clean data.txt` only removes the example data.
+
 ## Doesn't this already exist?
 
 Sort of, but not for everyday developers.
