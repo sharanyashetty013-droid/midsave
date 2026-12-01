@@ -146,8 +146,8 @@ go run ./cmd/midsave --app bin/badwriter.exe --check bin/check.exe --clean data.
 
 | Flag | What it does | Default |
 |---|---|---|
-| `--app` | the program to crash-test | required |
-| `--check` | the program that checks the data | required |
+| `--app` | the program to crash-test (e.g. `"python app.py"`) | required |
+| `--check` | the program that checks the data (e.g. `"python check.py"`) | required |
 | `--clean` | file to delete before each run | none |
 | `--runs` | how many times to crash it | `10` |
 | `--seed` | replay the exact same crash times | random |
@@ -170,6 +170,19 @@ The first run writes each full record in one call. The second pauses after
 writing the number and before writing the newline. The checker reports a
 broken record when the writer is killed during that pause. Both runs use
 a temporary copy so `--clean data.txt` only removes the example data.
+
+On Windows (Git Bash), pass the command with its arguments in quotes:
+
+```sh
+go build -o bin/midsave.exe ./cmd/midsave
+mkdir -p /tmp/mstest
+cp bin/midsave.exe examples/python/*.py /tmp/mstest/
+cd /tmp/mstest
+./midsave.exe --app "python writer.py" --check "python check.py" --clean data.txt --runs 3 --seed 7
+MIDSAVE_TORN_WRITE=1 ./midsave.exe --app "python writer.py" --check "python check.py" --clean data.txt --runs 3 --seed 7
+```
+
+`--app` and `--check` can now take arguments, so you can test apps in any language, like `"node app.js"`.
 
 ## Doesn't this already exist?
 

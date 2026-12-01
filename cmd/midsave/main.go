@@ -55,7 +55,8 @@ func main() {
 	for i := 1; i <= *runs; i++ {
 		os.Remove(*clean) // fresh start each run
 
-		cmd := exec.Command(*app)
+		appParts := strings.Fields(*app)
+		cmd := exec.Command(appParts[0], appParts[1:]...)
 		if err := cmd.Start(); err != nil { // 1. start the app
 			fmt.Println("could not start app:", err)
 			os.Exit(1)
@@ -67,7 +68,9 @@ func main() {
 		cmd.Process.Kill() // 3. kill it
 		cmd.Wait()
 
-		out, err := exec.Command(*check).Output() // 4. run the checker, keep what it prints
+		checkParts := strings.Fields(*check)
+		out, err := exec.Command(checkParts[0], checkParts[1:]...).Output()
+		// 4. run the checker, keep what it prints
 		msg := strings.TrimSpace(string(out))
 
 		if err == nil {
