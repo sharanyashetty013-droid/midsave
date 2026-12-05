@@ -1,15 +1,30 @@
 package main
 
 import (
+	"encoding/json"
+	"fmt"
 	"os"
 	"os/exec"
 	"strings"
 	"testing"
+	"time"
 )
 
 // When MIDSAVE_RUN_MAIN is set, the test binary acts as the midsave CLI so
 // tests can run it as a real process with its own arguments and exit code.
 func TestMain(m *testing.M) {
+	if len(os.Args) > 1 {
+		switch os.Args[1] {
+		case "helper-fast-exit":
+			os.Exit(0)
+		case "helper-sleep":
+			time.Sleep(10 * time.Second)
+			os.Exit(0)
+		case "helper-check-ok":
+			fmt.Println("OK")
+			os.Exit(0)
+		}
+	}
 	if os.Getenv("MIDSAVE_RUN_MAIN") == "1" {
 		main()
 		os.Exit(0)
@@ -53,5 +68,66 @@ func TestMissingArgsStillShowsUsage(t *testing.T) {
 	}
 	if !strings.Contains(out, "usage: midsave") {
 		t.Fatalf("expected usage message, got:\n%s", out)
+	}
+}
+
+func TestAppFinishedBeforeKillText(t *testing.T) {
+	out, err := runMidsave(
+		t,
+		"--app", os.Args[0]+" helper-fast-exit",
+		"--check", os.Args[0]+" helper-check-ok",
+		"--runs", "1",
+		"--seed", "1",
+	)
+	if err != nil {
+		t.Fatalf("midsave failed: %v\n%s", err, out)
+	}
+	if !strings.Contains(out, "run 1: app finished before kill") {
+		t.Fatalf("expected early-exit message, got:\n%s", out)
+	}
+	if !strings.Contains(out, "1 of 1 runs finished before kill") {
+		t.Fatalf("expected early-exit summary, got:\n%s", out)
+	}
+}
+
+func TestAppFinishedBeforeKillJSON(t *testing.T) {
+	out, err := runMidsave(
+		t,
+		"--app", os.Args[0]+" helper-fast-exit",
+		"--check", os.Args[0]+" helper-check-ok",
+		"--runs", "1",
+		"--seed", "1",
+		"--json",
+	)
+	if err != nil {
+		t.Fatalf("midsave --json failed: %v\n%s", err, out)
+	}
+
+	var got report
+	if err := json.Unmarshal([]byte(out), &got); err != nil {
+		t.Fatalf("invalid json output: %v\n%s", err, out)
+	}
+	if got.FinishedEarly != 1 || got.Failed != 0 || len(got.Results) != 1 {
+		t.Fatalf("unexpected report: %+v", got)
+	}
+	r := got.Results[0]
+	if r.OK || !r.FinishedEarly || r.KilledAfterMs != 0 || r.Message != "app finished before kill" {
+		t.Fatalf("unexpected run result: %+v", r)
+	}
+}
+
+func TestAppKilledReportsOK(t *testing.T) {
+	out, err := runMidsave(
+		t,
+		"--app", os.Args[0]+" helper-sleep",
+		"--check", os.Args[0]+" helper-check-ok",
+		"--runs", "1",
+		"--seed", "1",
+	)
+	if err != nil {
+		t.Fatalf("midsave failed: %v\n%s", err, out)
+	}
+	if !strings.Contains(out, "run 1: ok") {
+		t.Fatalf("expected run 1: ok, got:\n%s", out)
 	}
 }

@@ -33,16 +33,18 @@ func currentVersion() string {
 type runResult struct {
 	Run           int    `json:"run"`
 	OK            bool   `json:"ok"`
+	FinishedEarly bool   `json:"finishedEarly,omitempty"`
 	KilledAfterMs int64  `json:"killedAfterMs"`
 	Message       string `json:"message,omitempty"`
 }
 
 // report is the whole result, for --json output.
 type report struct {
-	Seed    int64       `json:"seed"`
-	Runs    int         `json:"runs"`
-	Failed  int         `json:"failed"`
-	Results []runResult `json:"results"`
+	Seed          int64       `json:"seed"`
+	Runs          int         `json:"runs"`
+	Failed        int         `json:"failed"`
+	FinishedEarly int         `json:"finishedEarly,omitempty"`
+	Results       []runResult `json:"results"`
 }
 
 func main() {
@@ -72,6 +74,7 @@ func main() {
 	}
 
 	failed := 0
+	finishedEarlyCount := 0
 	var results []runResult
 	for i := 1; i <= *runs; i++ {
 		os.Remove(*clean) // fresh start each run
@@ -84,10 +87,35 @@ func main() {
 		}
 
 		wait := time.Duration(200+rng.Intn(2000)) * time.Millisecond
-		time.Sleep(wait) // 2. wait a random time
+		done := make(chan error, 1)
+		go func() {
+			done <- cmd.Wait()
+		}()
 
-		cmd.Process.Kill() // 3. kill it
-		cmd.Wait()
+		timer := time.NewTimer(wait)
+		var finishedEarly bool
+		select {
+		case <-done: // 2. app exited before the random wait elapsed
+			timer.Stop()
+			finishedEarly = true
+		case <-timer.C: // 3. wait elapsed, kill it
+			_ = cmd.Process.Kill()
+			<-done
+		}
+
+		if finishedEarly {
+			finishedEarlyCount++
+			results = append(results, runResult{
+				Run:           i,
+				OK:            false,
+				FinishedEarly: true,
+				Message:       "app finished before kill",
+			})
+			if !*jsonOut {
+				fmt.Printf("run %d: app finished before kill\n", i)
+			}
+			continue
+		}
 
 		checkParts := strings.Fields(*check)
 		out, err := exec.Command(checkParts[0], checkParts[1:]...).Output()
@@ -113,7 +141,13 @@ func main() {
 
 	// 5. with --json, print one neat result for other programs (like Jira) to read
 	if *jsonOut {
-		out, _ := json.MarshalIndent(report{Seed: *seed, Runs: *runs, Failed: failed, Results: results}, "", "  ")
+		out, _ := json.MarshalIndent(report{
+			Seed:          *seed,
+			Runs:          *runs,
+			Failed:        failed,
+			FinishedEarly: finishedEarlyCount,
+			Results:       results,
+		}, "", "  ")
 		fmt.Println(string(out))
 		if failed > 0 {
 			os.Exit(1)
@@ -122,6 +156,9 @@ func main() {
 	}
 
 	fmt.Printf("\n%d of %d runs lost or broke data\n", failed, *runs)
+	if finishedEarlyCount > 0 {
+		fmt.Printf("%d of %d runs finished before kill (not crash-tested)\n", finishedEarlyCount, *runs)
+	}
 	if failed > 0 {
 		fmt.Printf("replay these exact crash times with: --seed %d\n", *seed)
 		os.Exit(1)
