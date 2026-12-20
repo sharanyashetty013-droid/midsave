@@ -1,0 +1,60 @@
+name: Auto Label
+on:
+  issues:
+    types: [opened, edited]
+  pull_request_target:
+    types: [opened, edited, synchronize]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+jobs:
+  label:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const item = context.payload.issue || context.payload.pull_request;
+            const text = `${item.title}\n${item.body || ''}`;
+
+            const rules = [
+              { label: 'sdk', color: '1d76db', kw: [/sdk/i, /instrumentation/i], paths: [/^sdk\//] },
+              { label: 'recovery', color: 'b60205', kw: [/recovery/i, /replay/i], paths: [/^recovery\//] },
+              { label: 'cli', color: '0e8a16', kw: [/\bcli\b/i, /power-cut/i], paths: [/^cmd\//, /^cli\//] },
+              { label: 'validation', color: 'fbca04', kw: [/validation/i, /pipeline/i], paths: [/^validate\//] },
+              { label: 'tests', color: 'c5def5', kw: [/\btests?\b/i], paths: [/_test\.go$/, /^tests?\//] },
+              { label: 'documentation', color: '0075ca', kw: [/\bdocs?\b/i, /documentation/i], paths: [/\.md$/, /^docs\//] },
+              { label: 'bug', color: 'd73a4a', kw: [/\bbug\b/i, /\bfix\b/i], paths: [] },
+              { label: 'enhancement', color: 'a2eeef', kw: [/\bfeat/i, /\badd\b/i, /\bbuild\b/i], paths: [] },
+            ];
+
+            let files = [];
+            if (context.payload.pull_request) {
+              files = (await github.paginate(github.rest.pulls.listFiles, {
+                owner, repo, pull_number: item.number,
+              })).map(f => f.filename);
+            }
+
+            // ensure labels exist
+            for (const r of rules) {
+              try {
+                await github.rest.issues.getLabel({ owner, repo, name: r.label });
+              } catch {
+                await github.rest.issues.createLabel({ owner, repo, name: r.label, color: r.color });
+              }
+            }
+
+            // pick matching labels
+            const wanted = rules
+              .filter(r => r.kw.some(k => k.test(text)) || files.some(f => r.paths.some(p => p.test(f))))
+              .map(r => r.label);
+
+            if (wanted.length) {
+              await github.rest.issues.addLabels({
+                owner, repo, issue_number: item.number, labels: wanted,
+              });
+            }
