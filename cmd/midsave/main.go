@@ -97,11 +97,13 @@ func main() {
 		}
 	}
 
-	if *app == "" || *check == "" {
+	// In kill mode and power-cut live mode, --app is required.
+	// In power-cut replay mode (--trace given), --app is not used.
+	needApp := *mode == "kill" || *tracePath == ""
+	if *check == "" || (needApp && *app == "") {
 		fmt.Println("usage: midsave --app <program> --check <checker> [--clean <file>] [--runs N] [--seed N] [--mode kill|power-cut] [--trace <file>] [--strategy barrier|any] [--json] [--version]")
 		os.Exit(2)
 	}
-
 	if *seed == 0 {
 		*seed = time.Now().UnixNano()
 	}

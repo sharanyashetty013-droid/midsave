@@ -188,3 +188,18 @@ func TestPowerCutLiveRecordingWithSDKWorkload(t *testing.T) {
 }
 
 var _ = exec.Command
+
+func TestPowerCutReplayDoesNotRequireApp(t *testing.T) {
+	tracePath := writeFixtureTrace(t)
+	out, err := runMidsave(
+		t,
+		"--mode", "power-cut",
+		"--check", os.Args[0]+" helper-check-ok",
+		"--trace", tracePath,
+		"--runs", "1",
+		"--seed", "1",
+	)
+	if err != nil {
+		t.Fatalf("power-cut replay without --app failed: %v\n%s", err, out)
+	}
+}
