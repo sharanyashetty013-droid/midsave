@@ -46,3 +46,38 @@ jobs:
             echo "midsave did not catch the buggy app"
             exit 1
           fi
+
+      - name: Build SDK workloads
+        run: |
+          go build -o bin/safewriter$EXT ./examples/sdk/safewriter
+          go build -o bin/tornwriter$EXT ./examples/sdk/tornwriter
+
+      - name: Power-cut replay (fixture trace) should pass
+        run: |
+          bin/midsave$EXT --mode power-cut \
+            --trace examples/powercut/fixture-trace.json \
+            --check "bin/check$EXT" \
+            --runs 3 --seed 42 --strategy barrier
+
+      - name: Power-cut live recording with safewriter should pass
+        env:
+          MIDSAVE_MAX_RECORDS: "20"
+        run: |
+          bin/midsave$EXT --mode power-cut \
+            --app "bin/safewriter$EXT" \
+            --check "bin/check$EXT" \
+            --clean data.txt \
+            --runs 2 --seed 42 --strategy barrier
+
+      - name: Power-cut live recording with tornwriter should be caught
+        env:
+          MIDSAVE_MAX_RECORDS: "20"
+        run: |
+          if bin/midsave$EXT --mode power-cut \
+            --app "bin/tornwriter$EXT" \
+            --check "bin/check$EXT" \
+            --clean data.txt \
+            --runs 30 --seed 42 --strategy barrier; then
+            echo "power-cut live tornwriter was not caught"
+            exit 1
+          fi
