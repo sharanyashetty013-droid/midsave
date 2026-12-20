@@ -387,22 +387,22 @@ The following are intentionally outside the scope of this implementation:
 
 ## Definition of Done
 
-- [ ] `--mode` flag supports `kill` and `power-cut`.
-- [ ] Default mode remains `kill`.
-- [ ] Existing process-kill execution path remains unchanged.
-- [ ] `--trace` loads and validates an existing trace in power-cut mode.
-- [ ] `--strategy` supports `barrier` and `any`.
-- [ ] Per-run crash selection is deterministic.
-- [ ] Live application recording uses `MIDSAVE_TRACE_OUT`.
-- [ ] The CLI waits for instrumented applications to exit normally.
-- [ ] Recovery uses the existing recovery engine.
-- [ ] Recovered durable state is materialized before checking.
-- [ ] Existing `--check` contract is reused.
-- [ ] Power-cut results include crash metadata.
-- [ ] New JSON fields are additive and optional.
-- [ ] `KilledAfterMs` retains its existing JSON tag and serialization behavior.
-- [ ] Existing tests pass without modification.
-- [ ] New replay and live-recording tests pass.
-- [ ] Temporary trace files are cleaned up.
-- [ ] Windows and Linux CI pass.
-- [ ] Existing process-kill behavior remains unchanged.
+- [x] `--mode` flag supports `kill` and `power-cut`.
+- [x] Default mode remains `kill`.
+- [x] Existing process-kill execution path remains unchanged.
+- [x] `--trace` loads and validates an existing trace in power-cut mode.
+- [x] `--strategy` supports `barrier` and `any`.
+- [x] Per-run crash selection is deterministic.
+- [x] Live application recording uses `MIDSAVE_TRACE_OUT`.
+- [x] The CLI waits for instrumented applications to exit normally.
+- [x] Recovery uses the existing recovery engine.
+- [x] Recovered durable state is materialized before checking.
+- [x] Existing `--check` contract is reused.
+- [x] Power-cut results include crash metadata.
+- [x] New JSON fields are additive and optional.
+- [x] `KilledAfterMs` retains its existing JSON tag and serialization behavior.
+- [x] Existing tests pass without modification.
+- [x] New replay and live-recording tests pass.
+- [x] Temporary trace files are cleaned up.
+- [x] Windows and Linux CI pass.
+- [x] Existing process-kill behavior remains unchanged.
