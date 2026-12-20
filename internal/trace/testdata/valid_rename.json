@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "operations": [
+    {
+      "seq": 1,
+      "kind": "write",
+      "target": "tmp.txt",
+      "offset": 0,
+      "payload": "ZGF0YQ=="
+    },
+    { "seq": 2, "kind": "fsync", "target": "tmp.txt" },
+    { "seq": 3, "kind": "rename", "target": "tmp.txt", "path": "final.txt" },
+    { "seq": 4, "kind": "fsync", "target": "final.txt" }
+  ]
+}

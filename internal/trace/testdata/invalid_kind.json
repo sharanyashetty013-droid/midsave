@@ -1,0 +1,4 @@
+{
+  "version": 1,
+  "operations": [{ "seq": 1, "kind": "frobnicate", "target": "a" }]
+}

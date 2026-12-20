@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "operations": [
+    { "seq": 1, "kind": "write", "target": "a", "offset": 0, "payload": "!!!!" }
+  ]
+}
