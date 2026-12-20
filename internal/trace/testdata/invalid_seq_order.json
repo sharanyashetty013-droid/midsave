@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "operations": [
+    {
+      "seq": 2,
+      "kind": "write",
+      "target": "a",
+      "offset": 0,
+      "payload": "eA=="
+    },
+    { "seq": 1, "kind": "fsync", "target": "a" }
+  ]
+}

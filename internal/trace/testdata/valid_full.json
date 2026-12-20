@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "operations": [
+    {
+      "seq": 1,
+      "kind": "write",
+      "target": "a.txt",
+      "offset": 0,
+      "payload": "aGVsbG8="
+    },
+    { "seq": 2, "kind": "append", "target": "a.txt", "payload": "IHdvcmxk" },
+    { "seq": 3, "kind": "truncate", "target": "a.txt", "offset": 5 },
+    { "seq": 4, "kind": "rename", "target": "a.txt", "path": "b.txt" },
+    { "seq": 5, "kind": "fsync", "target": "b.txt" }
+  ],
+  "meta": { "app": "full-example", "run": "1" }
+}

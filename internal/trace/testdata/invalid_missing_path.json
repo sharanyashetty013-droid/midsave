@@ -1,0 +1,4 @@
+{
+  "version": 1,
+  "operations": [{ "seq": 1, "kind": "rename", "target": "a", "path": "" }]
+}
