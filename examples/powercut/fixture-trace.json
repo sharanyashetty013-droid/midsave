@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "operations": [
+    {
+      "seq": 1,
+      "kind": "write",
+      "target": "data.txt",
+      "offset": 0,
+      "payload": "MQo="
+    },
+    { "seq": 2, "kind": "fsync", "target": "data.txt" }
+  ],
+  "meta": { "purpose": "ci-replay-fixture" }
+}
