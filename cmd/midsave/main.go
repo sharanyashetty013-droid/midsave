@@ -30,21 +30,37 @@ func currentVersion() string {
 }
 
 // runResult is one crash run, for --json output.
+//
+// Fields below the existing set (Mode through TraceSource) are power-cut only
+// and use omitempty so kill-mode JSON output is byte-identical to the
+// pre-v2 shape.
 type runResult struct {
 	Run           int    `json:"run"`
 	OK            bool   `json:"ok"`
 	FinishedEarly bool   `json:"finishedEarly,omitempty"`
 	KilledAfterMs int64  `json:"killedAfterMs"`
 	Message       string `json:"message,omitempty"`
+
+	Mode        string `json:"mode,omitempty"`
+	CrashSeq    uint64 `json:"crashSeq,omitempty"`
+	CrashSide   string `json:"crashSide,omitempty"`
+	Strategy    string `json:"strategy,omitempty"`
+	TraceSource string `json:"traceSource,omitempty"`
 }
 
 // report is the whole result, for --json output.
+//
+// Mode and Strategy are power-cut only and use omitempty so kill-mode output
+// is unchanged.
 type report struct {
 	Seed          int64       `json:"seed"`
 	Runs          int         `json:"runs"`
 	Failed        int         `json:"failed"`
 	FinishedEarly int         `json:"finishedEarly,omitempty"`
 	Results       []runResult `json:"results"`
+
+	Mode     string `json:"mode,omitempty"`
+	Strategy string `json:"strategy,omitempty"`
 }
 
 func main() {
@@ -55,19 +71,59 @@ func main() {
 	seed := flag.Int64("seed", 0, "random seed to replay a run (0 = pick a new one)")
 	showVersion := flag.Bool("version", false, "print the version and exit")
 	jsonOut := flag.Bool("json", false, "print the result as JSON")
+	mode := flag.String("mode", "kill", "execution mode: kill (default) or power-cut")
+	tracePath := flag.String("trace", "", "trace file for power-cut replay")
+	strategy := flag.String("strategy", "barrier", "crash-point strategy for power-cut: barrier (default) or any")
 	flag.Parse()
 	if *showVersion {
 		fmt.Println("midsave", currentVersion())
 		return
 	}
+
+	// Validate mode flags before checking required args, so bad flag combos
+	// are reported as usage errors (exit 2) rather than missing-arg errors.
+	if *mode != "kill" && *mode != "power-cut" {
+		fmt.Printf("unknown --mode: %q (want kill or power-cut)\n", *mode)
+		os.Exit(2)
+	}
+	if *mode == "kill" {
+		if *tracePath != "" {
+			fmt.Println("--trace is only valid in --mode power-cut")
+			os.Exit(2)
+		}
+		if *strategy != "" && *strategy != "barrier" {
+			fmt.Println("--strategy is only valid in --mode power-cut")
+			os.Exit(2)
+		}
+	}
+
 	if *app == "" || *check == "" {
-		fmt.Println("usage: midsave --app <program> --check <checker> [--clean <file>] [--runs N] [--seed N] [--json] [--version]")
+		fmt.Println("usage: midsave --app <program> --check <checker> [--clean <file>] [--runs N] [--seed N] [--mode kill|power-cut] [--trace <file>] [--strategy barrier|any] [--json] [--version]")
 		os.Exit(2)
 	}
 
 	if *seed == 0 {
 		*seed = time.Now().UnixNano()
 	}
+
+	if *mode == "power-cut" {
+		code := runPowerCut(powerCutOptions{
+			app:       *app,
+			check:     *check,
+			clean:     *clean,
+			runs:      *runs,
+			seed:      *seed,
+			jsonOut:   *jsonOut,
+			tracePath: *tracePath,
+			strategy:  *strategy,
+		})
+		if code != 0 {
+			os.Exit(code)
+		}
+		return
+	}
+
+	// Existing kill-mode path below is unchanged.
 	rng := rand.New(rand.NewSource(*seed))
 	if !*jsonOut {
 		fmt.Println("seed:", *seed)
