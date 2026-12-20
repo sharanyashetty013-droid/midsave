@@ -1,6 +1,6 @@
 # Recorder and Storage Model
 
-> Operation recorder and storage model for Midsave v2.
+> Operation recorder and storage model for Midsave v2.  
 > Implements Sub-issue #15. Depends on `internal/model` (#13) and `internal/trace` (#14).
 
 ## Purpose
@@ -115,11 +115,15 @@ func (r *Recorder) Len() int
 
 Callers may populate `Meta` before marshaling the trace.
 
+An empty recorder returns an error from `Trace()` rather than producing an empty trace.
+
 ## Storage Model
 
 ### Contract
 
 The storage model wraps `model.State` and applies operations in sequence, stopping at a specified crash point.
+
+It maintains the volatile and durable layers defined by the persistence model.
 
 ### API
 
@@ -135,13 +139,11 @@ func (m *StorageModel) Apply(op model.Operation) error
 func (m *StorageModel) ApplyUntil(
     ops []model.Operation,
     cp model.CrashPoint,
-) error
+) (*model.State, error)
 
 func (m *StorageModel) State() *model.State
 
-func (m *StorageModel) Crash(
-    cp model.CrashPoint,
-) *model.State
+func (m *StorageModel) Reset()
 ```
 
 ### Apply
@@ -167,7 +169,12 @@ After applying the applicable operations:
 
 1. Volatile state is discarded.
 2. Durable state is retained.
-3. The recovered state is returned through `State.Recover()`.
+3. The recovered state is returned directly as the first return value of `ApplyUntil`, along with an error if the crash point's `Seq` does not appear in `ops`.
+
+The method returns:
+
+- `(*model.State, nil)` when the crash point is found and recovery succeeds.
+- `(nil, error)` when the crash point cannot be found or an operation cannot be applied.
 
 This models a software-simulated interruption without terminating a real process or relying on operating-system power-loss behavior.
 
@@ -193,31 +200,31 @@ The recorder and storage model occupy separate stages of the v2 pipeline.
 
 ```text
 Instrumented Application
-          |
-          | Emit*
-          v
+         |
+         | Emit*
+         v
       Recorder
-          |
-          | Trace()
-          v
-      trace.Trace
-          |
-          | Operations + CrashPoint
-          v
+         |
+         | Trace()
+         v
+     trace.Trace
+         |
+         | Operations + CrashPoint
+         v
     StorageModel
-          |
-          | Recover()
-          v
-      model.State
-          |
-          v
-   Recovery Engine (#16)
-          |
-          | Materialize recovered state
-          v
-   Existing Integrity Checker
-          |
-          v
+         |
+         | ApplyUntil()
+         v
+     model.State
+         |
+         v
+  Recovery Engine (#16)
+         |
+         | Materialize recovered state
+         v
+  Existing Integrity Checker
+         |
+         v
       --check
 ```
 
@@ -248,15 +255,15 @@ The following are intentionally outside the scope of this implementation:
 
 ## Definition of Done
 
-- [ ] Recorder assigns monotonically increasing sequence numbers.
-- [ ] All five persistence operation types are supported.
-- [ ] Payloads are copied to prevent caller memory aliasing.
-- [ ] Recorded traces pass `trace.Trace.Validate()`.
-- [ ] Identical instrumentation calls produce identical traces.
-- [ ] Storage model applies operations through `model.State`.
-- [ ] `CrashBefore` and `CrashAfter` semantics are tested.
-- [ ] Volatile state is discarded after a simulated crash.
-- [ ] Durable state survives recovery.
-- [ ] Components operate without filesystem, clock, or random dependencies.
-- [ ] Tests pass on Windows and Linux.
-- [ ] Existing process-termination behavior remains unchanged.
+- [x] Recorder assigns monotonically increasing sequence numbers.
+- [x] All five persistence operation types are supported.
+- [x] Payloads are copied to prevent caller memory aliasing.
+- [x] Recorded traces pass `trace.Trace.Validate()`.
+- [x] Identical instrumentation calls produce identical traces.
+- [x] Storage model applies operations through `model.State`.
+- [x] `CrashBefore` and `CrashAfter` semantics are tested.
+- [x] Volatile state is discarded after a simulated crash.
+- [x] Durable state survives recovery.
+- [x] Components operate without filesystem, clock, or random dependencies.
+- [x] Tests pass on Windows and Linux.
+- [x] Existing process-termination behavior remains unchanged.
