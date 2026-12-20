@@ -383,19 +383,19 @@ The following are intentionally outside the scope of this implementation:
 
 ## Definition of Done
 
-- [ ] SDK exposes a session lifecycle through `Start()` and `Close()`.
-- [ ] All five persistence operations are available through the session API.
-- [ ] Session operations delegate to the underlying recorder.
-- [ ] Operation calls return monotonically increasing sequence numbers.
-- [ ] Nil-session operation calls are safe no-ops returning `0`.
-- [ ] Closed-session operation calls are safe no-ops returning `0`.
-- [ ] `Trace()` returns a validated `*trace.Trace`.
-- [ ] `Save(path)` serializes and writes the existing trace format.
-- [ ] Sink interface is defined and its v2 implementation is available.
-- [ ] Session behavior is documented as single-threaded.
-- [ ] `safewriter` reference workload is implemented.
-- [ ] `tornwriter` reference workload is implemented.
-- [ ] Reference workloads demonstrate complete and partial persistence states.
-- [ ] SDK tests cover session lifecycle, nil safety, closed-session behavior, and trace output.
-- [ ] SDK tests pass on Windows and Linux.
-- [ ] Existing process-kill behavior remains unchanged.
+- [x] SDK exposes a session lifecycle through `Start()` and `Close()`.
+- [x] All five persistence operations are available through the session API.
+- [x] Session operations delegate to the underlying recorder.
+- [x] Operation calls return monotonically increasing sequence numbers.
+- [x] Nil-session operation calls are safe no-ops returning `0`.
+- [x] Closed-session operation calls are safe no-ops returning `0`.
+- [x] `Trace()` returns a validated `*trace.Trace`.
+- [x] `Save(path)` serializes and writes the existing trace format.
+- [x] Sink interface is defined and its v2 implementation is available.
+- [x] Session behavior is documented as single-threaded.
+- [x] `safewriter` reference workload is implemented.
+- [x] `tornwriter` reference workload is implemented.
+- [x] Reference workloads demonstrate complete and partial persistence states.
+- [x] SDK tests cover session lifecycle, nil safety, closed-session behavior, and trace output.
+- [x] SDK tests pass on Windows and Linux.
+- [x] Existing process-kill behavior remains unchanged.
