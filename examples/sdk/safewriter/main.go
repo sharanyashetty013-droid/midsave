@@ -18,7 +18,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/sharanyashetty013-droid/midsave/internal/sdk"
+	"github.com/sharanyashetty013-droid/midsave/sdk"
 )
 
 func main() {

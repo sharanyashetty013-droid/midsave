@@ -1,7 +1,7 @@
 # CLI Power-Cut Mode
 
 > Adds `--mode power-cut` to the Midsave CLI.  
-> Implements Sub-issue #18. Depends on `internal/sdk` (#17), `internal/crash` (#16), `internal/recovery` (#16), `internal/trace` (#14), and `internal/model` (#13).
+> Implements Sub-issue #18. Depends on `sdk` (#17), `internal/crash` (#16), `internal/recovery` (#16), `internal/trace` (#14), and `internal/model` (#13).
 
 ## Goal
 
