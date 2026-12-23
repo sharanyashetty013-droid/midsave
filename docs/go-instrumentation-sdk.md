@@ -377,7 +377,7 @@ The following are intentionally outside the scope of this implementation:
 | `internal/model` (#13)           | Persistence operation definitions and state semantics             |
 | `internal/trace` (#14)           | Versioned trace representation, serialization, and validation     |
 | `internal/recorder` (#15)        | Operation capture and trace production                            |
-| `internal/sdk` (#17)             | Application-facing instrumentation session                        |
+| `sdk` (#17)             | Application-facing instrumentation session                        |
 | Crash and recovery engines (#16) | Deterministic crash selection and recovered-state materialization |
 | CLI integration (#18)            | Power-cut execution and validation pipeline                       |
 

@@ -19,7 +19,7 @@
 
 ## How the pieces fit
 
-    Instrumented application (uses internal/sdk)
+    Instrumented application (uses sdk)
            |
            | emits persistence operations
            v
@@ -51,5 +51,5 @@
 | internal/storage  | Storage model applying operations and simulating crashes   |
 | internal/crash    | Deterministic crash-point selection from trace + seed      |
 | internal/recovery | Post-crash recovery and atomic materialization             |
-| internal/sdk      | Application-facing Go instrumentation session              |
+| sdk      | Application-facing Go instrumentation session              |
 | cmd/midsave       | CLI entrypoint with kill and power-cut modes               |
