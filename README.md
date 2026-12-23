@@ -4,10 +4,10 @@
 
 ### Your app saves data. What happens if it dies _mid-save_?
 
-**midsave pulls the plug on your app hundreds of times and tells you exactly when your data breaks.**
+**midsave kills your app hundreds of times and tells you exactly when your data breaks.**
 
 ![CI](https://github.com/sharanyashetty013-droid/midsave/actions/workflows/ci.yml/badge.svg)
-![Go](https://img.shields.io/badge/Go-1.22+-00ADD8?logo=go&logoColor=white)
+![Go](https://img.shields.io/badge/Go-1.26+-00ADD8?logo=go&logoColor=white)
 ![Windows](https://img.shields.io/badge/Windows-supported-0078D6?logo=windows&logoColor=white)
 ![macOS](https://img.shields.io/badge/macOS-supported-000000?logo=apple&logoColor=white)
 ![Linux](https://img.shields.io/badge/Linux-supported-FCC624?logo=linux&logoColor=black)
@@ -26,49 +26,6 @@ The money left your account. The shop never got it.
 That's a **crash in the middle of a save**, and almost nobody tests for it, because testing it by hand means crashing your app over and over and checking the data every time.
 
 **midsave does that for you. Automatically. In one command.**
-
-## Power-cut testing (v2)
-
-Midsave v2 introduces **deterministic, software-simulated power-cut testing**.
-
-The original process-kill mode terminates an application at a selected wall-clock time. Power-cut mode takes a different approach: it simulates a crash at a specific persistence-operation boundary in an instrumented application's operation stream.
-
-It then reconstructs the durable state, materializes the recovered files, and runs your existing checker.
-
-Two ways to use it:
-
-**1. Replay an existing trace**
-
-```bash
-midsave --mode power-cut \
-  --trace trace.json \
-  --check ./bin/check \
-  --runs 10 \
-  --seed 42 \
-  --strategy barrier
-```
-
-**2. Record operations from a live instrumented Go application**
-
-```bash
-midsave --mode power-cut \
-  --app ./bin/safewriter \
-  --check ./bin/check \
-  --runs 10 \
-  --seed 42 \
-  --strategy barrier
-```
-
-Power-cut mode supports two crash-selection strategies:
-
-| Strategy  | Behavior                                                         |
-| --------- | ---------------------------------------------------------------- |
-| `barrier` | Selects a crash point around an `fsync` durability barrier.      |
-| `any`     | Selects a crash point around any recorded persistence operation. |
-
-A seed makes crash-point selection deterministic for reproducible testing.
-
-See the [documentation index](docs/README.md) for the architecture, trace format, instrumentation SDK, recovery model, CLI, and report schema.
 
 ## See it catch a bug
 
@@ -160,6 +117,31 @@ The app was writing `24`, but only the `2` reached the disk.
 
 You bring a **checker**: any program that exits `0` if the data is fine, and anything else if it's broken. Only you know what "correct" means for your app, so you decide.
 
+For example, this checker passes only if `data.txt` holds 1, 2, 3… with no half-written line:
+
+```go
+package main
+
+import (
+	"fmt"
+	"os"
+	"strings"
+)
+
+func main() {
+	data, _ := os.ReadFile("data.txt") // a missing file counts as empty
+	lines := strings.SplitAfter(string(data), "\n")
+	for i, l := range lines[:len(lines)-1] {
+		if l != fmt.Sprintf("%d\n", i+1) {
+			os.Exit(1)
+		}
+	}
+	if lines[len(lines)-1] != "" {
+		os.Exit(1) // half-written line
+	}
+}
+```
+
 ### Deterministic power-cut mode
 
 ```text
@@ -191,6 +173,88 @@ You bring a **checker**: any program that exits `0` if the data is fine, and any
 The Go instrumentation SDK records persistence operations such as writes, appends, truncations, renames, and fsync barriers.
 
 The crash engine selects a reproducible crash point. The recovery engine reconstructs the durable state and materializes it for validation using the same checker contract.
+
+## Power-cut testing (v2)
+
+Midsave v2 introduces **deterministic, software-simulated power-cut testing**.
+
+The original process-kill mode terminates an application at a selected wall-clock time. Power-cut mode takes a different approach: it simulates a crash at a specific persistence-operation boundary in an instrumented application's operation stream.
+
+It then reconstructs the durable state, materializes the recovered files, and runs your existing checker.
+
+Two ways to use it:
+
+**1. Replay an existing trace**
+
+```bash
+midsave --mode power-cut \
+  --trace trace.json \
+  --check ./bin/check \
+  --runs 10 \
+  --seed 42 \
+  --strategy barrier
+```
+
+**2. Record operations from a live instrumented Go application**
+
+```bash
+midsave --mode power-cut \
+  --app ./bin/safewriter \
+  --check ./bin/check \
+  --runs 10 \
+  --seed 42 \
+  --strategy barrier
+```
+
+Your app records each step next to the real one, then saves the recording to the path midsave gives it in `MIDSAVE_TRACE_OUT`:
+
+```go
+package main
+
+import (
+	"os"
+
+	"github.com/sharanyashetty013-droid/midsave/sdk"
+)
+
+func main() {
+	s := sdk.Start()
+	defer s.Close()
+
+	f, err := os.OpenFile("data.txt", os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
+	if err != nil {
+		panic(err)
+	}
+	defer f.Close()
+
+	rec := []byte("1\n")
+	if _, err := f.Write(rec); err != nil {
+		panic(err)
+	}
+	s.Append("data.txt", rec)
+	if err := f.Sync(); err != nil {
+		panic(err)
+	}
+	s.Fsync("data.txt")
+
+	if path := os.Getenv("MIDSAVE_TRACE_OUT"); path != "" {
+		if err := s.Save(path); err != nil {
+			panic(err)
+		}
+	}
+}
+```
+
+Power-cut mode supports two crash-selection strategies:
+
+| Strategy  | Behavior                                                         |
+| --------- | ---------------------------------------------------------------- |
+| `barrier` | Selects a crash point around an `fsync` durability barrier.      |
+| `any`     | Selects a crash point around any recorded persistence operation. |
+
+A seed makes crash-point selection deterministic for reproducible testing.
+
+See the [documentation index](docs/README.md) for the architecture, trace format, instrumentation SDK, recovery model, CLI, and report schema.
 
 ## Download
 
