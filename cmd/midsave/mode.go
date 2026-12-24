@@ -21,6 +21,7 @@ type powerCutOptions struct {
 	runs      int
 	seed      int64
 	jsonOut   bool
+	quiet     bool
 	tracePath string
 	strategy  string
 }
@@ -64,7 +65,7 @@ func runPowerCutReplay(opts powerCutOptions, strategy crash.Strategy) int {
 		return 1
 	}
 
-	if !opts.jsonOut {
+	if !opts.jsonOut && !opts.quiet {
 		fmt.Println("seed:", opts.seed)
 		fmt.Println("mode: power-cut")
 		fmt.Println("trace:", opts.tracePath)
@@ -153,7 +154,7 @@ func runPowerCutReplay(opts powerCutOptions, strategy crash.Strategy) int {
 				CrashSeq:    uint64(cp.Seq),
 				CrashSide:   sideString(cp.Side),
 			})
-			if !opts.jsonOut {
+			if !opts.jsonOut && !opts.quiet {
 				fmt.Printf("run %d: ok (crash at seq %d %s)\n", i, cp.Seq, sideString(cp.Side))
 			}
 		} else if _, ok := err.(*exec.ExitError); ok {
@@ -188,7 +189,7 @@ func runPowerCutReplay(opts powerCutOptions, strategy crash.Strategy) int {
 // replay pipeline on it. The app writes its trace to the path in the
 // MIDSAVE_TRACE_OUT environment variable.
 func runPowerCutLive(opts powerCutOptions, strategy crash.Strategy) int {
-	if !opts.jsonOut {
+	if !opts.jsonOut && !opts.quiet {
 		fmt.Println("seed:", opts.seed)
 		fmt.Println("mode: power-cut")
 		fmt.Println("strategy:", strategy)
@@ -344,7 +345,7 @@ func runPowerCutLive(opts powerCutOptions, strategy crash.Strategy) int {
 				CrashSeq:    uint64(cp.Seq),
 				CrashSide:   sideString(cp.Side),
 			})
-			if !opts.jsonOut {
+			if !opts.jsonOut && !opts.quiet {
 				fmt.Printf("run %d: ok (crash at seq %d %s)\n", i, cp.Seq, sideString(cp.Side))
 			}
 		} else if _, ok := err.(*exec.ExitError); ok {

@@ -70,6 +70,7 @@ func main() {
 	runs := flag.Int("runs", 10, "how many times to crash it")
 	seed := flag.Int64("seed", 0, "random seed to replay a run (0 = pick a new one)")
 	showVersion := flag.Bool("version", false, "print the version and exit")
+	quiet := flag.Bool("quiet", false, "show only the summary and failure details")
 	jsonOut := flag.Bool("json", false, "print the result as JSON")
 	mode := flag.String("mode", "kill", "execution mode: kill (default) or power-cut")
 	tracePath := flag.String("trace", "", "trace file for power-cut replay")
@@ -101,7 +102,7 @@ func main() {
 	// In power-cut replay mode (--trace given), --app is not used.
 	needApp := *mode == "kill" || *tracePath == ""
 	if *check == "" || (needApp && *app == "") {
-		fmt.Println("usage: midsave --app <program> --check <checker> [--clean <file>] [--runs N] [--seed N] [--mode kill|power-cut] [--trace <file>] [--strategy barrier|any] [--json] [--version]")
+		fmt.Println("usage: midsave --app <program> --check <checker> [--clean <file>] [--runs N] [--seed N] [--mode kill|power-cut] [--trace <file>] [--strategy barrier|any] [--quiet] [--json] [--version]")
 		os.Exit(2)
 	}
 	if *seed == 0 {
@@ -116,6 +117,7 @@ func main() {
 			runs:      *runs,
 			seed:      *seed,
 			jsonOut:   *jsonOut,
+			quiet:     *quiet,
 			tracePath: *tracePath,
 			strategy:  *strategy,
 		})
@@ -127,7 +129,7 @@ func main() {
 
 	// Existing kill-mode path below is unchanged.
 	rng := rand.New(rand.NewSource(*seed))
-	if !*jsonOut {
+	if !*jsonOut && !*quiet {
 		fmt.Println("seed:", *seed)
 	}
 
@@ -169,7 +171,7 @@ func main() {
 				FinishedEarly: true,
 				Message:       "app finished before kill",
 			})
-			if !*jsonOut {
+			if !*jsonOut && !*quiet {
 				fmt.Printf("run %d: app finished before kill\n", i)
 			}
 			continue
@@ -182,7 +184,7 @@ func main() {
 
 		if err == nil {
 			results = append(results, runResult{Run: i, OK: true, KilledAfterMs: wait.Milliseconds()})
-			if !*jsonOut {
+			if !*jsonOut && !*quiet {
 				fmt.Printf("run %d: ok\n", i)
 			}
 		} else if _, ok := err.(*exec.ExitError); ok {

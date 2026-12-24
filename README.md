@@ -296,6 +296,7 @@ go run ./cmd/midsave --app bin/badwriter.exe --check bin/check.exe --clean data.
 | `--app`      | Program to crash-test                        | Required  |
 | `--check`    | Program that checks the recovered data       | Required  |
 | `--clean`    | File to delete before each run               | None      |
+| `--quiet`    | Show summaries and failure details only. JSON output is unchanged. | `false` |
 | `--runs`     | Number of test runs                          | `10`      |
 | `--seed`     | Reproduce deterministic crash selection      | Random    |
 | `--version`  | Print version and exit                       |           |

@@ -20,6 +20,9 @@ func TestMain(m *testing.M) {
 		case "helper-sleep":
 			time.Sleep(10 * time.Second)
 			os.Exit(0)
+		case "helper-check-broken":
+			fmt.Println("missing record")
+			os.Exit(1)
 		case "helper-check-ok":
 			fmt.Println("OK")
 			os.Exit(0)
@@ -129,5 +132,27 @@ func TestAppKilledReportsOK(t *testing.T) {
 	}
 	if !strings.Contains(out, "run 1: ok") {
 		t.Fatalf("expected run 1: ok, got:\n%s", out)
+	}
+}
+
+func TestQuietKeepsSummaryAndFailures(t *testing.T) {
+	for _, mode := range []string{"kill", "power-cut"} {
+		for _, broken := range []bool{false, true} {
+			check := "helper-check-ok"
+			if broken {
+				check = "helper-check-broken"
+			}
+			args := []string{"--quiet", "--mode", mode, "--runs", "1", "--seed", "1", "--app", os.Args[0] + " helper-sleep", "--check", os.Args[0] + " " + check}
+			if mode == "power-cut" {
+				args = append(args, "--trace", writeFixtureTrace(t))
+			}
+			out, err := runMidsave(t, args...)
+			if (err != nil) != broken || !strings.Contains(out, "of 1 runs lost or broke data") || strings.Contains(out, "seed:") || strings.Contains(out, "run 1: ok") {
+				t.Fatalf("%s quiet output (broken=%t): %v\n%s", mode, broken, err, out)
+			}
+			if broken && (!strings.Contains(out, "BROKEN") || !strings.Contains(out, "missing record")) {
+				t.Fatalf("missing checker details: %s", out)
+			}
+		}
 	}
 }
