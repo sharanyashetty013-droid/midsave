@@ -63,6 +63,24 @@ type report struct {
 	Strategy string `json:"strategy,omitempty"`
 }
 
+func supportsColor() bool {
+	if os.Getenv("NO_COLOR") != "" {
+		return false
+	}
+	fi, err := os.Stdout.Stat()
+	if err != nil {
+		return false
+	}
+	return (fi.Mode() & os.ModeCharDevice) != 0
+}
+
+func colorize(text, color string) string {
+	if !supportsColor() {
+		return text
+	}
+	return color + text + "\033[0m"
+}
+
 func main() {
 	app := flag.String("app", "", "app to crash-test")
 	check := flag.String("check", "", "program that checks the data")
@@ -185,13 +203,13 @@ func main() {
 		if err == nil {
 			results = append(results, runResult{Run: i, OK: true, KilledAfterMs: wait.Milliseconds()})
 			if !*jsonOut && !*quiet {
-				fmt.Printf("run %d: ok\n", i)
+				fmt.Printf("run %d: %s\n", i, colorize("ok", "\033[32m"))
 			}
 		} else if _, ok := err.(*exec.ExitError); ok {
 			failed++
 			results = append(results, runResult{Run: i, OK: false, KilledAfterMs: wait.Milliseconds(), Message: msg})
 			if !*jsonOut {
-				fmt.Printf("run %d: BROKEN (killed after %v): %s\n", i, wait, msg)
+				fmt.Printf("run %d: %s (killed after %v): %s\n", i, colorize("BROKEN", "\033[31m"), wait, msg)
 			}
 		} else {
 			fmt.Println("could not run checker:", err)
