@@ -299,6 +299,8 @@ go run ./cmd/midsave --app bin/badwriter.exe --check bin/check.exe --clean data.
 | `--quiet`    | Show summaries and failure details only. JSON output is unchanged. | `false` |
 | `--runs`     | Number of test runs                          | `10`      |
 | `--seed`     | Reproduce deterministic crash selection      | Random    |
+| `--min-wait` | shortest time before the kill | `200ms` |
+| `--max-wait` | kill before this much time passes | `2200ms` |
 | `--version`  | Print version and exit                       |           |
 | `--mode`     | Execution mode: `kill` or `power-cut`        | `kill`    |
 | `--trace`    | Trace file to replay in power-cut mode       | None      |
