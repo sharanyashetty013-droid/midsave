@@ -87,6 +87,8 @@ func main() {
 	clean := flag.String("clean", "", "file to delete before each run")
 	runs := flag.Int("runs", 10, "how many times to crash it")
 	seed := flag.Int64("seed", 0, "random seed to replay a run (0 = pick a new one)")
+	minWait := flag.Duration("min-wait", 200*time.Millisecond, "shortest time before the kill")
+	maxWait := flag.Duration("max-wait", 2200*time.Millisecond, "kill before this much time has passed")
 	showVersion := flag.Bool("version", false, "print the version and exit")
 	quiet := flag.Bool("quiet", false, "show only the summary and failure details")
 	jsonOut := flag.Bool("json", false, "print the result as JSON")
@@ -120,7 +122,11 @@ func main() {
 	// In power-cut replay mode (--trace given), --app is not used.
 	needApp := *mode == "kill" || *tracePath == ""
 	if *check == "" || (needApp && *app == "") {
-		fmt.Println("usage: midsave --app <program> --check <checker> [--clean <file>] [--runs N] [--seed N] [--mode kill|power-cut] [--trace <file>] [--strategy barrier|any] [--quiet] [--json] [--version]")
+		fmt.Println("usage: midsave --app <program> --check <checker> [--clean <file>] [--runs N] [--seed N] [--min-wait 200ms] [--max-wait 2200ms] [--mode kill|power-cut] [--trace <file>] [--strategy barrier|any] [--quiet] [--json] [--version]")
+		os.Exit(2)
+	}
+	if *minWait < 0 || *maxWait-*minWait < time.Millisecond {
+		fmt.Println("--max-wait must be at least 1ms more than --min-wait, and --min-wait cannot be negative")
 		os.Exit(2)
 	}
 	if *seed == 0 {
@@ -165,7 +171,7 @@ func main() {
 			os.Exit(1)
 		}
 
-		wait := time.Duration(200+rng.Intn(2000)) * time.Millisecond
+		wait := *minWait + time.Duration(rng.Intn(int((*maxWait-*minWait)/time.Millisecond)))*time.Millisecond
 		done := make(chan error, 1)
 		go func() {
 			done <- cmd.Wait()
