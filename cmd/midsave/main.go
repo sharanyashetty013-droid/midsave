@@ -159,6 +159,7 @@ func main() {
 
 		appParts := strings.Fields(*app)
 		cmd := exec.Command(appParts[0], appParts[1:]...)
+		ownGroup(cmd)
 		if err := cmd.Start(); err != nil { // 1. start the app
 			fmt.Println("could not start app:", err)
 			os.Exit(1)
@@ -177,7 +178,7 @@ func main() {
 			timer.Stop()
 			finishedEarly = true
 		case <-timer.C: // 3. wait elapsed, kill it
-			_ = cmd.Process.Kill()
+			killTree(cmd)
 			<-done
 		}
 
