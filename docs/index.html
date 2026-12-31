@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>midsave: crash your app before your users do</title>
+<meta name="claude:search" content="A landing page for midsave, a crash-testing command line tool. Scrolling moves a 3D cloud of dots through a save, a crash and a recovery, then shows how to install it. Dark, animated, product website.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;600&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#040d0e;--ink:#eef0ff;--dim:#a9c4c1;--ok:#4dffb4;--bad:#ff4d6d;--line:#17393a;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;margin:0}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;line-height:1.65}
+canvas{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+main{position:relative;z-index:1}
+section{min-height:100vh;display:flex;flex-direction:column;justify-content:flex-end;padding:0 6vw 9vh;text-shadow:0 0 18px var(--bg),0 0 8px var(--bg)}
+h1,h2,h3{font-family:Sora,system-ui,sans-serif}
+h1,h2{font-weight:800;line-height:1.02;letter-spacing:-.02em;max-width:14ch}
+h1{font-size:clamp(2.8rem,8vw,6.5rem);text-shadow:1px 1px 0 #2a7f75,2px 2px 0 #236b64,3px 3px 0 #1b5550,4px 4px 0 #14403d,0 0 40px #3fffd055}
+h2{font-size:clamp(2.2rem,5.5vw,4.4rem)}
+p{color:var(--dim);max-width:44ch;margin-top:1rem;font-size:1.1rem}
+.bad{color:var(--bad)}.ok{color:var(--ok)}
+#install{justify-content:center;padding-top:10vh}
+.cmd{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;background:#020708;border:1px solid var(--line);padding:1rem;margin-top:.8rem;max-width:760px;text-shadow:none}
+code{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:.85rem;flex:1;min-width:0;overflow-wrap:anywhere}
+button,.btn{font:inherit;font-weight:800;background:var(--ok);color:#06120d;border:0;padding:.55rem 1rem;cursor:pointer;text-decoration:none;text-shadow:none}
+.btn{display:inline-block;align-self:flex-start;margin-top:1.4rem}
+a{color:var(--ok)}a.btn{color:#06120d}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+nav{position:fixed;top:0;left:0;right:0;z-index:2;display:flex;gap:1.2rem;flex-wrap:wrap;padding:calc(.8rem + env(safe-area-inset-top,0px)) 6vw .8rem;background:#040d0eee;font-weight:600}
+nav a{color:var(--ink);text-decoration:none}
+html{scroll-padding-top:calc(5rem + env(safe-area-inset-top,0px))}
+[role=tablist]{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:1.4rem;text-shadow:none}
+[role=tab]{background:transparent;color:var(--ink);border:1px solid var(--line)}
+[role=tab][aria-selected=true]{background:var(--ok);color:#06120d}
+pre{font:.85rem/1.7 'JetBrains Mono',ui-monospace,monospace;white-space:pre;overflow-x:auto;background:#020708;border:1px solid var(--line);padding:1rem;margin-top:.8rem;text-shadow:none}
+.pane{max-width:820px}.pane button{margin-top:.5rem}
+.doc{background:#040d0ef2;padding:4rem 6vw;border-top:1px solid var(--line)}
+.doc>*{max-width:820px}.doc h3{margin-top:2rem}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;margin-top:1rem}td{border-bottom:1px solid var(--line);padding:.6rem .8rem .6rem 0;vertical-align:top}
+</style>
+</head>
+<body>
+<canvas id="c" aria-hidden="true"></canvas>
+<nav><a href="#install">Install</a><a href="#use">First test</a><a href="#flags">Flags</a><a href="#limits">Limits</a><a href="https://github.com/sharanyashetty013-droid/midsave">GitHub</a></nav>
+<main>
+<section><h1>Your app saves. Then it dies.</h1><p>Scroll to pull the plug. midsave kills your app mid-save and tells you if the data broke.</p></section>
+<section><h2>The save begins.</h2><p>The money has left the account. The record is still being written.</p></section>
+<section><h2><span class="bad">Plug pulled.</span></h2><p>No warning, no cleanup. Only part of the data may have reached the file.</p></section>
+<section><h2>Your checker says <span class="bad">BROKEN</span>.</h2><p>You decide what correct means. midsave repeats the crash again and again, and reports each run that fails your rule.</p></section>
+<section><h2>Fix it. Crash it again. <span class="ok">ok</span></h2><p>Write to a temp file, sync it, then rename it over the old one. Then let midsave check your fix.</p><p>This animation illustrates the idea. It is not a real test run.</p></section>
+<section id="install"><h2>Install midsave</h2><p>Version 0.3.0. Pick your system.</p>
+<div role="tablist"><button role="tab" aria-selected="true" aria-controls="win">Windows</button><button role="tab" aria-selected="false" aria-controls="mac">macOS</button><button role="tab" aria-selected="false" aria-controls="lin">Linux</button><button role="tab" aria-selected="false" aria-controls="go">With Go</button></div>
+<div class="pane" role="tabpanel" id="win"><pre id="winc"># PowerShell
+curl.exe -LO https://github.com/sharanyashetty013-droid/midsave/releases/download/v0.3.0/midsave_0.3.0_windows_amd64.zip
+Expand-Archive midsave_0.3.0_windows_amd64.zip -DestinationPath midsave
+.\midsave\midsave.exe --version</pre><button data-c="winc">Copy</button><p>If Windows says it protected your PC, choose More info, then Run anyway. midsave is not code-signed yet. On ARM, replace amd64 with arm64.</p></div>
+<div class="pane" role="tabpanel" id="mac" hidden><pre id="macc"># Apple silicon (Intel: use amd64)
+curl -LO https://github.com/sharanyashetty013-droid/midsave/releases/download/v0.3.0/midsave_0.3.0_darwin_arm64.tar.gz
+tar -xzf midsave_0.3.0_darwin_arm64.tar.gz
+./midsave --version</pre><button data-c="macc">Copy</button><p>If macOS blocks the app, right-click it in Finder and choose Open the first time.</p></div>
+<div class="pane" role="tabpanel" id="lin" hidden><pre id="linc">curl -LO https://github.com/sharanyashetty013-droid/midsave/releases/download/v0.3.0/midsave_0.3.0_linux_amd64.tar.gz
+tar -xzf midsave_0.3.0_linux_amd64.tar.gz
+./midsave --version</pre><button data-c="linc">Copy</button><p>On ARM, replace amd64 with arm64.</p></div>
+<div class="pane" role="tabpanel" id="go" hidden><pre id="goc">go install github.com/sharanyashetty013-droid/midsave/cmd/midsave@latest
+midsave --version</pre><button data-c="goc">Copy</button><p>If the command is not found, add the bin folder inside <code>go env GOPATH</code> to your PATH.</p></div>
+</section>
+<div class="doc" id="use"><h2>Your first test</h2>
+<p>Try the bundled example, an app with a torn-write bug. This needs Go and Git. On macOS or Linux, drop <code>.exe</code>.</p>
+<pre id="t">git clone https://github.com/sharanyashetty013-droid/midsave.git
+cd midsave
+go build -o bin/badwriter.exe ./examples/badwriter
+go build -o bin/check.exe ./examples/check
+go run ./cmd/midsave --app bin/badwriter.exe --check bin/check.exe --clean data.txt --runs 10</pre><button data-c="t">Copy</button>
+<h3>Use it on your own app</h3>
+<p><b>App:</b> any program that keeps saving data. <b>Checker:</b> a program that exits 0 if the data is fine and anything else if it is broken.</p>
+<pre>midsave --app "node app.js" --check "node check.js" --runs 100</pre>
+<p>Arguments are split on spaces, so avoid paths that contain spaces. <code>--clean</code> deletes the file you name before each run, so never point it at real data.</p>
+<h3>Read the result</h3>
+<p><span class="ok">ok</span> means your checker passed. <span class="bad">BROKEN</span> means it failed. "Finished before kill" means that run was not crash-tested: make the app run longer or lower the wait.</p></div>
+<div class="doc" id="flags"><h2>Flags</h2><div class="scroll"><table><tr><td><code>--app</code></td><td>Program to crash-test</td><td>required</td></tr><tr><td><code>--check</code></td><td>Program that checks the data</td><td>required</td></tr><tr><td><code>--runs</code></td><td>Number of runs</td><td>10</td></tr><tr><td><code>--clean</code></td><td>File to delete before each run</td><td>none</td></tr><tr><td><code>--seed</code></td><td>Reuse the same kill delays</td><td>random</td></tr><tr><td><code>--min-wait</code></td><td>Shortest time before the kill</td><td>200ms</td></tr><tr><td><code>--max-wait</code></td><td>Kill before this much time passes</td><td>2200ms</td></tr><tr><td><code>--quiet</code></td><td>Only the summary and failures</td><td>off</td></tr><tr><td><code>--json</code></td><td>Print the result as JSON</td><td>off</td></tr><tr><td><code>--mode</code></td><td>kill or power-cut</td><td>kill</td></tr><tr><td><code>--trace</code></td><td>Trace file to replay (power-cut)</td><td>none</td></tr><tr><td><code>--strategy</code></td><td>barrier or any (power-cut)</td><td>barrier</td></tr><tr><td><code>--version</code></td><td>Print the version</td><td></td></tr></table></div></div>
+<div class="doc" id="limits"><h2>Limits</h2>
+<p>Kill mode stops the process. It is not a real power cut: data already handed to the operating system survives.</p>
+<p>Power-cut mode simulates one from a recorded trace. Recording a trace currently needs the Go SDK.</p>
+<p>A clean result means your app survived these runs with your checker. It does not prove it can never lose data.</p></div>
+</main>
+<script>
+const c=document.getElementById('c'),gl=c.getContext('webgl',{antialias:false});
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const VS=`attribute vec4 a;attribute float k;uniform float T,C,O,A,D,P,I,G,B;uniform vec3 M;varying vec4 v;
+void main(){vec3 p=a.xyz;float s=a.w,r=fract(s*437.3);
+float hit=step(.45,r),wave=smoothstep(0.,.35,C*1.6-length(p.xz)*.45);
+p+=hit*wave*C*vec3(sin(s*911.)*.35,r*r*.9+.08*sin(T*2.+s*60.),cos(s*533.)*.35);
+p.y+=.012*sin(T*1.5+p.x*5.+p.z*4.);
+if(k>2.5&&k<3.5){float g=T*.3;p.xz=mat2(cos(g),sin(g),-sin(g),cos(g))*p.xz;}
+float bm=exp(-pow((length(p.xz)-B*1.6)*6.,2.))*step(B,2.);p.y+=bm*.3;
+p=mix(p*2.5+vec3(sin(s*711.),sin(s*133.),cos(s*977.))*2.,p,I);
+float cy=cos(M.x),sy=sin(M.x),cp=cos(M.y),sp=sin(M.y);
+vec3 q=vec3(p.x*cy-p.z*sy,p.y,p.x*sy+p.z*cy);
+q=vec3(q.x,q.y*cp+q.z*sp,q.z*cp-q.y*sp);float w=q.z+M.z;
+float f=1.9*min(1.,A*1.15);gl_Position=vec4(q.x*f/A,q.y*f+.12*w,0.,w);
+vec3 col=mix(vec3(.25,.75,.7),vec3(1.,.93,.75),step(.9,r)+min(1.,p.y*3.)*.6);
+float al=.55;
+if(k>.5){float pulse=pow(fract(s-T*.35),6.);col=vec3(1.,.7,.25);al=(.08+pulse)*(1.-C);}
+col=mix(col,vec3(1.,.22,.35),C*hit);col=mix(col,vec3(.3,1.,.68),O);
+if(k>1.5&&k<2.5){col=vec3(.35,1.,.9);al=pow(fract(s-T*.6),3.)*.9*(1.-C);}
+if(k>2.5&&k<3.5){col=vec3(.4,.8,1.);al=.12+pow(fract(s*3.-T*.5),8.);}
+if(k>3.5){col=vec3(.8,.9,1.);al=.25+.25*sin(T*2.+s*90.);}
+col+=bm;al+=bm;
+float ring=pow(max(0.,sin(length(a.xz)*7.-T*2.2)),24.);col+=ring*.35;al+=ring*.25;float blur=abs(w-M.z);
+gl_PointSize=P*G*clamp((k>.5?8.:(r>.97?13.:5.5))/w,1.,11.)*(1.+blur*.5);
+v=vec4(col,al*D*clamp(2.4/w,.15,1.)/(1.+blur*.8)*(G>1.?.07:1.));}`;
+const FS=`precision mediump float;varying vec4 v;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(v.rgb,v.a*smoothstep(.5,.05,d));}`;
+if(gl){
+const pr=gl.createProgram();
+[[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,FS]].forEach(([t,src])=>{const h=gl.createShader(t);gl.shaderSource(h,src);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(h));gl.attachShader(pr,h)});
+gl.linkProgram(pr);gl.useProgram(pr);
+const small=innerWidth<700,N=small?22000:70000,d=[],R=()=>Math.random()-.5;
+const hubs=Array.from({length:70},()=>{const a=Math.random()*6.283,r=Math.sqrt(Math.random())*1.7;return[Math.cos(a)*r,Math.sin(a)*r,.08+Math.random()**3*.55]});
+for(let i=0;i<N;i++){
+  let X,Z,Y=0;
+  if(i%5<2){const h=hubs[Math.random()*70|0],s=R()*R()*.5,a=Math.random()*6.283;X=h[0]+Math.cos(a)*s;Z=h[1]+Math.sin(a)*s;Y=Math.random()**2*h[2]*Math.max(0,1-Math.abs(s)*9)}
+  else{const a=Math.random()*6.283,r=Math.round(Math.sqrt(Math.random())*44)/44*2+R()*.012;X=Math.cos(a)*r;Z=Math.sin(a)*r}
+  d.push(X,Y,Z,Math.random(),0);
+}
+for(let n=0;n<55;n++){const a=hubs[Math.random()*70|0],b=hubs[Math.random()*70|0],off=Math.random(),h=.2+Math.hypot(a[0]-b[0],a[1]-b[1])*.3;
+  for(let i=0;i<150;i++){const t=i/149;d.push(a[0]+(b[0]-a[0])*t,Math.sin(t*3.1416)*h,a[1]+(b[1]-a[1])*t,(t+off)%1,1)}}
+hubs.forEach(h=>{for(let i=0;i<40;i++)d.push(h[0],i/40*h[2]*2.2,h[1],(i/40+h[0]+9)%1,2)});
+for(let n=0;n<3;n++)for(let i=0;i<900;i++){const a=i/900*6.283,r=2.15+n*.18;d.push(Math.cos(a)*r,Math.sin(a*2+n*2)*.16*(n+1),Math.sin(a)*r,i/900,3)}
+for(let i=0;i<(small?800:2500);i++)d.push(R()*9,R()*6,R()*9,Math.random(),4);
+gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d),gl.STATIC_DRAW);
+[['a',4,0],['k',1,16]].forEach(([n,len,off])=>{const l=gl.getAttribLocation(pr,n);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,len,gl.FLOAT,false,20,off)});
+const u={};'TCOADPMIGB'.split('').forEach(n=>u[n]=gl.getUniformLocation(pr,n));
+gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);
+// yaw, pitch, distance, crash, fixed, brightness
+const S=[[0,.75,3.6,0,0,.8],[.7,.3,2,0,0,1],[1.3,.5,2.4,1,0,1],[2,1.15,3,.8,0,1],[2.7,.45,2.5,0,1,1],[3.3,.9,3.8,0,.4,.25]];
+let boom=-1e9;addEventListener('pointerdown',()=>{boom=performance.now()});
+const secs=[...document.querySelectorAll('section')];let mx=0,my=0,tx=0,ty=0,sm=0,last=0,cur=S[0].slice();
+addEventListener('pointermove',e=>{tx=e.clientX/innerWidth-.5;ty=e.clientY/innerHeight-.5});
+(function frame(ms){
+  const q=Math.min(devicePixelRatio||1,2),W=innerWidth*q|0,H=innerHeight*q|0;
+  if(c.width!=W||c.height!=H){c.width=W;c.height=H;gl.viewport(0,0,W,H)}
+  let s=0;for(let i=1;i<secs.length;i++){const a=secs[i-1].offsetTop,b=secs[i].offsetTop;if(scrollY>a)s=i-1+Math.min(1,(scrollY-a)/(b-a))}
+  const dt=Math.min(.05,((ms||0)-last)/1000);last=ms||0;sm+=(s-sm)*(still?1:1-Math.exp(-dt*4));mx+=(tx-mx)*.05;my+=(ty-my)*.05;
+  const i=Math.min(sm|0,4),t=sm-i,e=t*t*(3-2*t),T=still?0:(ms||0)/1000;
+  cur=cur.map((v,j)=>S[i][j]+(S[i+1][j]-S[i][j])*e);
+  gl.clearColor(.016,.05,.055,1);gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.uniform1f(u.T,T);gl.uniform1f(u.B,still?9:(performance.now()-boom)/1000);
+  if(!still)document.querySelectorAll('h1,h2').forEach(h=>h.style.transform=`perspective(700px) rotateY(${mx*14}deg) rotateX(${-my*10}deg)`);gl.uniform1f(u.C,cur[3]);gl.uniform1f(u.O,cur[4]);gl.uniform1f(u.D,cur[5]);
+  gl.uniform1f(u.A,W/H);gl.uniform1f(u.P,q*Math.max(.8,innerHeight/800));
+  gl.uniform3f(u.M,cur[0]+(still?0:T*.04+mx*.5),cur[1]+(still?0:my*.25),cur[2]);
+  gl.uniform1f(u.I,still?1:1-Math.pow(1-Math.min(1,T/2.8),3));
+  for(const g of[4,1]){gl.uniform1f(u.G,g);gl.drawArrays(gl.POINTS,0,d.length/5)}
+  requestAnimationFrame(frame);
+})();
+}
+document.querySelectorAll('[role=tab]').forEach(t=>t.onclick=()=>document.querySelectorAll('[role=tab]').forEach(o=>{o.setAttribute('aria-selected',o===t);document.getElementById(o.getAttribute('aria-controls')).hidden=o!==t}));
+document.querySelectorAll('button[data-c]').forEach(b=>b.onclick=async()=>{
+  const el=document.getElementById(b.dataset.c);
+  try{await navigator.clipboard.writeText(el.textContent);b.textContent='Copied'}
+  catch(e){getSelection().selectAllChildren(el);b.textContent='Selected, press Ctrl+C'}
+});
+</script>
+</body>
+</html>
