@@ -38,13 +38,14 @@ pre{font:.85rem/1.7 'JetBrains Mono',ui-monospace,monospace;white-space:pre;over
 .doc{background:#040d0ef2;padding:4rem 6vw;border-top:1px solid var(--line)}
 .doc>*{max-width:820px}.doc h3{margin-top:2rem}
 .scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;margin-top:1rem}td{border-bottom:1px solid var(--line);padding:.6rem .8rem .6rem 0;vertical-align:top}
+.brand{font:800 1.35rem Sora,sans-serif;margin-right:auto;letter-spacing:-.02em}
 </style>
 </head>
 <body>
 <canvas id="c" aria-hidden="true"></canvas>
-<nav><a href="#install">Install</a><a href="#use">First test</a><a href="#flags">Flags</a><a href="#limits">Limits</a><a href="https://github.com/sharanyashetty013-droid/midsave">GitHub</a></nav>
-<main>
-<section><h1>Your app saves. Then it dies.</h1><p>Scroll to pull the plug. midsave kills your app mid-save and tells you if the data broke.</p></section>
+<nav><a class="brand" href="#top">midsave</a><a href="#install">Install</a><a href="#use">First test</a><a href="#flags">Flags</a><a href="#limits">Limits</a><a href="https://github.com/sharanyashetty013-droid/midsave">GitHub</a></nav>
+<main id="top">
+<section><h1>Your app saves. Then it dies.</h1><p>Scroll to pull the plug. midsave kills your app mid-save and tells you if the data broke.</p><a class="btn" href="#install">Install midsave</a></section>
 <section><h2>The save begins.</h2><p>The money has left the account. The record is still being written.</p></section>
 <section><h2><span class="bad">Plug pulled.</span></h2><p>No warning, no cleanup. Only part of the data may have reached the file.</p></section>
 <section><h2>Your checker says <span class="bad">BROKEN</span>.</h2><p>You decide what correct means. midsave repeats the crash again and again, and reports each run that fails your rule.</p></section>
