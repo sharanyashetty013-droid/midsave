@@ -1,0 +1,24 @@
+name: action-test
+on: pull_request
+
+jobs:
+  catches-broken-app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version: stable
+      - run: |
+          go build -o bin/badwriter ./examples/badwriter
+          go build -o bin/check ./examples/check
+      - id: crash
+        continue-on-error: true
+        uses: ./
+        with:
+          app: bin/badwriter
+          check: bin/check
+          runs: "5"
+      - name: The Action must have failed
+        if: steps.crash.outcome != 'failure'
+        run: exit 1
