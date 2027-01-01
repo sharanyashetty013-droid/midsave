@@ -85,6 +85,7 @@ func main() {
 	app := flag.String("app", "", "app to crash-test")
 	check := flag.String("check", "", "program that checks the data")
 	clean := flag.String("clean", "", "file to delete before each run")
+	keepBrokenDir := flag.String("keep-broken", "", "directory to save a copy of the --clean file from each broken run")
 	runs := flag.Int("runs", 10, "how many times to crash it")
 	seed := flag.Int64("seed", 0, "random seed to replay a run (0 = pick a new one)")
 	minWait := flag.Duration("min-wait", 200*time.Millisecond, "shortest time before the kill")
@@ -118,11 +119,16 @@ func main() {
 		}
 	}
 
+	if *keepBrokenDir != "" && *clean == "" {
+		fmt.Fprintln(os.Stderr, "--keep-broken requires --clean")
+		os.Exit(2)
+	}
+
 	// In kill mode and power-cut live mode, --app is required.
 	// In power-cut replay mode (--trace given), --app is not used.
 	needApp := *mode == "kill" || *tracePath == ""
 	if *check == "" || (needApp && *app == "") {
-		fmt.Println("usage: midsave --app <program> --check <checker> [--clean <file>] [--runs N] [--seed N] [--min-wait 200ms] [--max-wait 2200ms] [--mode kill|power-cut] [--trace <file>] [--strategy barrier|any] [--quiet] [--json] [--version]")
+		fmt.Println("usage: midsave --app <program> --check <checker> [--clean <file>] [--keep-broken <dir>] [--runs N] [--seed N] [--min-wait 200ms] [--max-wait 2200ms] [--mode kill|power-cut] [--trace <file>] [--strategy barrier|any] [--quiet] [--json] [--version]")
 		os.Exit(2)
 	}
 	if *minWait < 0 || *maxWait-*minWait < time.Millisecond {
@@ -135,15 +141,16 @@ func main() {
 
 	if *mode == "power-cut" {
 		code := runPowerCut(powerCutOptions{
-			app:       *app,
-			check:     *check,
-			clean:     *clean,
-			runs:      *runs,
-			seed:      *seed,
-			jsonOut:   *jsonOut,
-			quiet:     *quiet,
-			tracePath: *tracePath,
-			strategy:  *strategy,
+			app:           *app,
+			check:         *check,
+			clean:         *clean,
+			keepBrokenDir: *keepBrokenDir,
+			runs:          *runs,
+			seed:          *seed,
+			jsonOut:       *jsonOut,
+			quiet:         *quiet,
+			tracePath:     *tracePath,
+			strategy:      *strategy,
 		})
 		if code != 0 {
 			os.Exit(code)
@@ -217,6 +224,10 @@ func main() {
 			results = append(results, runResult{Run: i, OK: false, KilledAfterMs: wait.Milliseconds(), Message: msg})
 			if !*jsonOut {
 				fmt.Printf("run %d: %s (killed after %v): %s\n", i, colorize("BROKEN", "\033[31m"), wait, msg)
+			}
+			if err := keepBroken(*keepBrokenDir, *clean, i); err != nil {
+				fmt.Fprintf(os.Stderr, "could not keep broken file for run %d: %v\n", i, err)
+				os.Exit(1)
 			}
 		} else {
 			fmt.Println("could not run checker:", err)

@@ -15,15 +15,16 @@ import (
 
 // powerCutOptions configures a power-cut execution path.
 type powerCutOptions struct {
-	app       string
-	check     string
-	clean     string
-	runs      int
-	seed      int64
-	jsonOut   bool
-	quiet     bool
-	tracePath string
-	strategy  string
+	app           string
+	check         string
+	clean         string
+	keepBrokenDir string
+	runs          int
+	seed          int64
+	jsonOut       bool
+	quiet         bool
+	tracePath     string
+	strategy      string
 }
 
 // parseStrategy maps a CLI string to a crash.Strategy.
@@ -171,6 +172,10 @@ func runPowerCutReplay(opts powerCutOptions, strategy crash.Strategy) int {
 			})
 			if !opts.jsonOut {
 				fmt.Printf("run %d: BROKEN (crash at seq %d %s): %s\n", i, cp.Seq, sideString(cp.Side), msg)
+			}
+			if err := keepBroken(opts.keepBrokenDir, opts.clean, i); err != nil {
+				fmt.Fprintf(os.Stderr, "could not keep broken file for run %d: %v\n", i, err)
+				return 1
 			}
 		} else {
 			fmt.Println("could not run checker:", err)
@@ -362,6 +367,11 @@ func runPowerCutLive(opts powerCutOptions, strategy crash.Strategy) int {
 			})
 			if !opts.jsonOut {
 				fmt.Printf("run %d: BROKEN (crash at seq %d %s): %s\n", i, cp.Seq, sideString(cp.Side), msg)
+			}
+			if err := keepBroken(opts.keepBrokenDir, opts.clean, i); err != nil {
+				fmt.Fprintf(os.Stderr, "could not keep broken file for run %d: %v\n", i, err)
+				os.Remove(tracePath)
+				return 1
 			}
 		} else {
 			fmt.Println("could not run checker:", err)

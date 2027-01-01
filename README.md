@@ -202,6 +202,7 @@ The step fails when your data breaks.
 | `--app`      | Program to crash-test                        | Required  |
 | `--check`    | Program that checks the recovered data       | Required  |
 | `--clean`    | File to delete before each run               | None      |
+| `--keep-broken DIR` | Copy the `--clean` file to `DIR/run-N` after each BROKEN result (N starts at 1). Requires `--clean`. Use a fresh directory: an existing destination or a copy error stops the run before the next cleanup. | Off |
 | `--quiet`    | Show summaries and failure details only. JSON output is unchanged. | `false` |
 | `--runs`     | Number of test runs                          | `10`      |
 | `--seed`     | Reproduce deterministic crash selection      | Random    |
