@@ -20,6 +20,15 @@ func TestMain(m *testing.M) {
 		case "helper-sleep":
 			time.Sleep(10 * time.Second)
 			os.Exit(0)
+		case "helper-rewrite-ok", "helper-rewrite-broken":
+			if err := os.WriteFile("data.txt", []byte("checker changed this"), 0600); err != nil {
+				fmt.Fprintln(os.Stderr, err)
+				os.Exit(2)
+			}
+			if os.Args[1] == "helper-rewrite-broken" {
+				os.Exit(1)
+			}
+			os.Exit(0)
 		case "helper-check-broken":
 			fmt.Println("missing record")
 			os.Exit(1)

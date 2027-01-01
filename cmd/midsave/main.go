@@ -164,6 +164,7 @@ func main() {
 		fmt.Println("seed:", *seed)
 	}
 
+	snapshots := brokenSession{root: *keepBrokenDir}
 	failed := 0
 	finishedEarlyCount := 0
 	var results []runResult
@@ -209,8 +210,7 @@ func main() {
 			continue
 		}
 
-		checkParts := strings.Fields(*check)
-		out, err := exec.Command(checkParts[0], checkParts[1:]...).Output()
+		out, err := snapshots.check(*check, *clean, i)
 		// 4. run the checker, keep what it prints
 		msg := strings.TrimSpace(string(out))
 
@@ -224,10 +224,6 @@ func main() {
 			results = append(results, runResult{Run: i, OK: false, KilledAfterMs: wait.Milliseconds(), Message: msg})
 			if !*jsonOut {
 				fmt.Printf("run %d: %s (killed after %v): %s\n", i, colorize("BROKEN", "\033[31m"), wait, msg)
-			}
-			if err := keepBroken(*keepBrokenDir, *clean, i); err != nil {
-				fmt.Fprintf(os.Stderr, "could not keep broken file for run %d: %v\n", i, err)
-				os.Exit(1)
 			}
 		} else {
 			fmt.Println("could not run checker:", err)

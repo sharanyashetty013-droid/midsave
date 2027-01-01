@@ -5,18 +5,20 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
+	"time"
 )
 
-func TestKeepBrokenCopiesEachRun(t *testing.T) {
-	dir := filepath.Join(t.TempDir(), "broken")
+func TestCopySnapshotCopiesEachRun(t *testing.T) {
+	dir := t.TempDir()
 	clean := filepath.Join(t.TempDir(), "data.bin")
 	contents := [][]byte{{0, 0xff, 'a', '\n'}, {2, 0, 'b'}}
 	for i, data := range contents {
 		if err := os.WriteFile(clean, data, 0600); err != nil {
 			t.Fatal(err)
 		}
-		if err := keepBroken(dir, clean, i+1); err != nil {
+		if err := copySnapshot(clean, filepath.Join(dir, fmt.Sprintf("run-%d", i+1))); err != nil {
 			t.Fatal(err)
 		}
 		got, err := os.ReadFile(clean)
@@ -36,17 +38,11 @@ func TestKeepBrokenCopiesEachRun(t *testing.T) {
 	}
 }
 
-func TestKeepBrokenEmptyDirectoryIsNoop(t *testing.T) {
-	if err := keepBroken("", filepath.Join(t.TempDir(), "missing"), 1); err != nil {
-		t.Fatalf("empty destination must not require a source: %v", err)
-	}
-}
-
-func TestKeepBrokenRejectsMissingOrNonregularSource(t *testing.T) {
+func TestCopySnapshotRejectsMissingOrNonregularSource(t *testing.T) {
 	for _, clean := range []string{filepath.Join(t.TempDir(), "missing"), t.TempDir()} {
-		dir := filepath.Join(t.TempDir(), "broken")
-		if err := keepBroken(dir, clean, 1); err == nil {
-			t.Fatalf("keepBroken unexpectedly accepted %q", clean)
+		dir := t.TempDir()
+		if err := copySnapshot(clean, filepath.Join(dir, "run-1")); err == nil {
+			t.Fatalf("copySnapshot unexpectedly accepted %q", clean)
 		}
 		if _, err := os.Stat(filepath.Join(dir, "run-1")); !os.IsNotExist(err) {
 			t.Fatalf("invalid source left a destination: %v", err)
@@ -54,7 +50,7 @@ func TestKeepBrokenRejectsMissingOrNonregularSource(t *testing.T) {
 	}
 }
 
-func TestKeepBrokenDoesNotOverwrite(t *testing.T) {
+func TestCopySnapshotDoesNotOverwrite(t *testing.T) {
 	dir := t.TempDir()
 	clean := filepath.Join(t.TempDir(), "data.txt")
 	dest := filepath.Join(dir, "run-1")
@@ -64,13 +60,52 @@ func TestKeepBrokenDoesNotOverwrite(t *testing.T) {
 	if err := os.WriteFile(dest, []byte("old"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	if err := keepBroken(dir, clean, 1); err == nil {
-		t.Fatal("keepBroken unexpectedly overwrote an existing run")
+	if err := copySnapshot(clean, dest); err == nil {
+		t.Fatal("copySnapshot unexpectedly overwrote an existing run")
 	}
 	for name, want := range map[string]string{clean: "new", dest: "old"} {
 		got, err := os.ReadFile(name)
 		if err != nil || string(got) != want {
 			t.Fatalf("%s: got %q, %v; want %q", name, got, err, want)
+		}
+	}
+}
+
+func TestKeepBrokenPreservesPreCheckDataAcrossSessions(t *testing.T) {
+	t.Chdir(t.TempDir())
+	trace := writeFixtureTrace(t)
+	for _, verdict := range []string{"ok", "broken", "broken"} {
+		out, err := runMidsave(t,
+			"--mode", "power-cut", "--trace", trace, "--clean", "data.txt",
+			"--check", os.Args[0]+" helper-rewrite-"+verdict,
+			"--keep-broken", "evidence", "--runs", "1", "--seed", "2",
+		)
+		if (err != nil) != (verdict == "broken") {
+			t.Fatalf("checker %s: %v\n%s", verdict, err, out)
+		}
+		got, err := os.ReadFile("data.txt")
+		if err != nil || string(got) != "checker changed this" {
+			t.Fatalf("checker did not rewrite the source: %q, %v", got, err)
+		}
+		matches, err := filepath.Glob(filepath.Join("evidence", "*", "run-1"))
+		if err != nil || (verdict == "ok" && len(matches) != 0) {
+			t.Fatalf("unexpected snapshots after %s: %v, %v", verdict, matches, err)
+		}
+	}
+
+	files, err := filepath.Glob(filepath.Join("evidence", "*", "run-1"))
+	if err != nil || len(files) != 2 {
+		t.Fatalf("wanted two separate broken sessions: %v, %v", files, err)
+	}
+	for _, file := range files {
+		session := filepath.Base(filepath.Dir(file))
+		stamp, _, _ := strings.Cut(session, "-")
+		if _, err := time.Parse("20060102T150405Z", stamp); err != nil {
+			t.Fatalf("session %q does not start with a UTC timestamp: %v", session, err)
+		}
+		got, err := os.ReadFile(file)
+		if err != nil || string(got) != "ok\n" {
+			t.Fatalf("pre-check snapshot %s: %q, %v", file, got, err)
 		}
 	}
 }

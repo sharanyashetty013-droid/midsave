@@ -73,6 +73,7 @@ func runPowerCutReplay(opts powerCutOptions, strategy crash.Strategy) int {
 		fmt.Println("strategy:", strategy)
 	}
 
+	snapshots := brokenSession{root: opts.keepBrokenDir}
 	failed := 0
 	var results []runResult
 	engine := crash.NewEngine(strategy)
@@ -141,8 +142,7 @@ func runPowerCutReplay(opts powerCutOptions, strategy crash.Strategy) int {
 			continue
 		}
 
-		checkParts := strings.Fields(opts.check)
-		out, err := exec.Command(checkParts[0], checkParts[1:]...).Output()
+		out, err := snapshots.check(opts.check, opts.clean, i)
 		msg := strings.TrimSpace(string(out))
 
 		if err == nil {
@@ -173,10 +173,6 @@ func runPowerCutReplay(opts powerCutOptions, strategy crash.Strategy) int {
 			if !opts.jsonOut {
 				fmt.Printf("run %d: BROKEN (crash at seq %d %s): %s\n", i, cp.Seq, sideString(cp.Side), msg)
 			}
-			if err := keepBroken(opts.keepBrokenDir, opts.clean, i); err != nil {
-				fmt.Fprintf(os.Stderr, "could not keep broken file for run %d: %v\n", i, err)
-				return 1
-			}
 		} else {
 			fmt.Println("could not run checker:", err)
 			return 1
@@ -200,6 +196,7 @@ func runPowerCutLive(opts powerCutOptions, strategy crash.Strategy) int {
 		fmt.Println("strategy:", strategy)
 	}
 
+	snapshots := brokenSession{root: opts.keepBrokenDir}
 	failed := 0
 	var results []runResult
 	engine := crash.NewEngine(strategy)
@@ -336,8 +333,7 @@ func runPowerCutLive(opts powerCutOptions, strategy crash.Strategy) int {
 			continue
 		}
 
-		checkParts := strings.Fields(opts.check)
-		out, err := exec.Command(checkParts[0], checkParts[1:]...).Output()
+		out, err := snapshots.check(opts.check, opts.clean, i)
 		msg := strings.TrimSpace(string(out))
 
 		if err == nil {
@@ -367,11 +363,6 @@ func runPowerCutLive(opts powerCutOptions, strategy crash.Strategy) int {
 			})
 			if !opts.jsonOut {
 				fmt.Printf("run %d: BROKEN (crash at seq %d %s): %s\n", i, cp.Seq, sideString(cp.Side), msg)
-			}
-			if err := keepBroken(opts.keepBrokenDir, opts.clean, i); err != nil {
-				fmt.Fprintf(os.Stderr, "could not keep broken file for run %d: %v\n", i, err)
-				os.Remove(tracePath)
-				return 1
 			}
 		} else {
 			fmt.Println("could not run checker:", err)
