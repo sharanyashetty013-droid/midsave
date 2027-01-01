@@ -82,8 +82,8 @@ func TestAppFinishedBeforeKillText(t *testing.T) {
 		"--runs", "1",
 		"--seed", "1",
 	)
-	if err != nil {
-		t.Fatalf("midsave failed: %v\n%s", err, out)
+	if err == nil {
+		t.Fatalf("expected non-zero exit when nothing was crash-tested:\n%s", out)
 	}
 	if !strings.Contains(out, "run 1: app finished before kill") {
 		t.Fatalf("expected early-exit message, got:\n%s", out)
@@ -102,8 +102,8 @@ func TestAppFinishedBeforeKillJSON(t *testing.T) {
 		"--seed", "1",
 		"--json",
 	)
-	if err != nil {
-		t.Fatalf("midsave --json failed: %v\n%s", err, out)
+	if err == nil {
+		t.Fatalf("expected non-zero exit from --json:\n%s", out)
 	}
 
 	var got report
