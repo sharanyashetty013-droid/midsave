@@ -1,0 +1,28 @@
+name: midsave
+description: Crash-test your app while it saves
+
+inputs:
+  app:
+    description: Program to crash-test
+    required: true
+  check:
+    description: Program that checks the data
+    required: true
+  runs:
+    description: Number of crashes
+    default: "20"
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-go@v6
+      with:
+        go-version: stable
+    - shell: bash
+      run: go install github.com/sharanyashetty013-droid/midsave/cmd/midsave@v0.3.0
+    - shell: bash
+      env:
+        APP: ${{ inputs.app }}
+        CHECK: ${{ inputs.check }}
+        RUNS: ${{ inputs.runs }}
+      run: midsave --app "$APP" --check "$CHECK" --runs "$RUNS"
