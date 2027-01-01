@@ -234,7 +234,7 @@ func main() {
 			Results:       results,
 		}, "", "  ")
 		fmt.Println(string(out))
-		if failed > 0 {
+		if failed > 0 || finishedEarlyCount == *runs {
 			os.Exit(1)
 		}
 		return
@@ -246,6 +246,10 @@ func main() {
 	}
 	if failed > 0 {
 		fmt.Printf("replay these exact crash times with: --seed %d\n", *seed)
+		os.Exit(1)
+	}
+	if finishedEarlyCount == *runs {
+		fmt.Println("all runs finished before kill (nothing was crash-tested)")
 		os.Exit(1)
 	}
 }
