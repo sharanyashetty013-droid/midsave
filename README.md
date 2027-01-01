@@ -1,10 +1,12 @@
- <div align="center">
+<div align="center">
 
 # midsave
 
 ### Your app saves data. What happens if it dies _mid-save_?
 
-**midsave kills your app hundreds of times and tells you exactly when your data breaks.**
+**midsave kills your app mid-save, hundreds of times, and shows you when your data breaks.**
+
+[Website](https://sharanyashetty013-droid.github.io/midsave/) · [Quick start](#quick-start) · [Real results](#tested-on-real-tools) · [GitHub Action](#use-it-in-github-actions) · [Contributing](CONTRIBUTING.md)
 
 ![CI](https://github.com/sharanyashetty013-droid/midsave/actions/workflows/ci.yml/badge.svg)
 ![Go](https://img.shields.io/badge/Go-1.26+-00ADD8?logo=go&logoColor=white)
@@ -16,6 +18,8 @@
 
 ![midsave catching a torn write](docs/demo.gif)
 
+_Demo: `badwriter`, an example app that is broken on purpose._
+
 </div>
 
 ## The problem
@@ -26,6 +30,41 @@ The money left your account. The shop never got it.
 That's a **crash in the middle of a save**, and almost nobody tests for it, because testing it by hand means crashing your app over and over and checking the data every time.
 
 **midsave does that for you. Automatically. In one command.**
+
+## Quick start
+
+With Go installed:
+
+```bash
+go install github.com/sharanyashetty013-droid/midsave/cmd/midsave@latest
+midsave --app <your-app> --check <your-checker> --runs 100
+```
+
+Your app keeps saving. Your checker exits `0` if the data is fine. midsave does the killing.
+
+### See it break in 60 seconds
+
+```bash
+git clone https://github.com/sharanyashetty013-droid/midsave.git
+cd midsave
+
+go build -o bin/badwriter.exe ./examples/badwriter
+go build -o bin/check.exe ./examples/check
+
+go run ./cmd/midsave --app bin/badwriter.exe --check bin/check.exe --clean data.txt --runs 10
+```
+
+> On Mac/Linux, drop the `.exe`.
+
+## Tested on real tools
+
+| Tool | Runs | Failed | What happened |
+| --- | --- | --- | --- |
+| rclone 1.76.1 | 300 | 5 | Config file missing in 4, the 5th is unexplained. Matches a [known bug](https://github.com/rclone/rclone/issues/10076) |
+| klog | 300 | 0 | Survived this test |
+| AWS CLI 2.44.8 | 500 | 0 | Survived this test |
+
+All run on Windows 11 in process-kill mode. Kill times are random, so your numbers will differ. Zero failures means a tool survived **this** test, not that it can never lose data.
 
 ## See it catch a bug
 
@@ -142,7 +181,97 @@ func main() {
 }
 ```
 
-### Deterministic power-cut mode
+## Use it in GitHub Actions
+
+Build your app and checker first, then add:
+
+```yaml
+- uses: sharanyashetty013-droid/midsave@main
+  with:
+    app: bin/app
+    check: bin/check
+    runs: "50"
+```
+
+The step fails when your data breaks.
+
+## CLI flags
+
+| Flag         | What it does                                 | Default   |
+| ------------ | -------------------------------------------- | --------- |
+| `--app`      | Program to crash-test                        | Required  |
+| `--check`    | Program that checks the recovered data       | Required  |
+| `--clean`    | File to delete before each run               | None      |
+| `--quiet`    | Show summaries and failure details only. JSON output is unchanged. | `false` |
+| `--runs`     | Number of test runs                          | `10`      |
+| `--seed`     | Reproduce deterministic crash selection      | Random    |
+| `--min-wait` | shortest time before the kill | `200ms` |
+| `--max-wait` | kill before this much time passes | `2200ms` |
+| `--json`     | Print the result as JSON                     | `false`   |
+| `--version`  | Print version and exit                       |           |
+| `--mode`     | Execution mode: `kill` or `power-cut`        | `kill`    |
+| `--trace`    | Trace file to replay in power-cut mode       | None      |
+| `--strategy` | Crash selection strategy: `barrier` or `any` | `barrier` |
+
+`--trace` and `--strategy` are power-cut-specific options.
+
+## Python example
+
+On macOS or Linux with Python 3, start from the repository root:
+
+```sh
+go build -o bin/midsave ./cmd/midsave
+work_dir="$(mktemp -d)"
+cp bin/midsave examples/python/writer.py examples/python/check.py "$work_dir/"
+cd "$work_dir"
+
+./midsave --app ./writer.py --check ./check.py --clean data.txt --runs 3 --seed 7
+
+MIDSAVE_TORN_WRITE=1 ./midsave --app ./writer.py --check ./check.py --clean data.txt --runs 3 --seed 7
+```
+
+The first run writes each full record in one call. The second pauses after writing the number and before writing the newline. The checker reports a broken record when the writer is killed during that pause. Both runs use a temporary copy so `--clean data.txt` only removes the example data.
+
+On Windows (Git Bash), pass the command with its arguments in quotes:
+
+```sh
+go build -o bin/midsave.exe ./cmd/midsave
+mkdir -p /tmp/mstest
+cp bin/midsave.exe examples/python/*.py /tmp/mstest/
+cd /tmp/mstest
+
+./midsave.exe --app "python writer.py" --check "python check.py" --clean data.txt --runs 3 --seed 7
+
+MIDSAVE_TORN_WRITE=1 ./midsave.exe --app "python writer.py" --check "python check.py" --clean data.txt --runs 3 --seed 7
+```
+
+`--app` and `--check` can take commands with arguments, so you can test apps in different languages, such as `"node app.js"`.
+
+## Download
+
+Grab the latest version from the [Releases page](https://github.com/sharanyashetty013-droid/midsave/releases/latest):
+
+| Your computer        | Download                            |
+| -------------------- | ----------------------------------- |
+| Windows (most PCs)   | `midsave_x.x.x_windows_amd64.zip`   |
+| Mac (Apple M1/M2/M3) | `midsave_x.x.x_darwin_arm64.tar.gz` |
+| Mac (Intel)          | `midsave_x.x.x_darwin_amd64.tar.gz` |
+| Linux                | `midsave_x.x.x_linux_amd64.tar.gz`  |
+
+Unzip it and run:
+
+```bash
+midsave --app <your-app> --check <your-checker>
+```
+
+> **Note:** midsave isn't code-signed yet, so Windows may show "Windows protected your PC". Click **More info → Run anyway**. On Mac, right-click → **Open** the first time.
+
+## Power-cut mode
+
+Process-kill mode is the default. Power-cut mode **simulates** losing power at a chosen storage operation, for Go apps that use the midsave SDK.
+
+<details>
+<summary><b>How power-cut mode works</b></summary>
 
 ```text
  Instrumented application
@@ -173,8 +302,6 @@ func main() {
 The Go instrumentation SDK records persistence operations such as writes, appends, truncations, renames, and fsync barriers.
 
 The crash engine selects a reproducible crash point. The recovery engine reconstructs the durable state and materializes it for validation using the same checker contract.
-
-## Power-cut testing (v2)
 
 Midsave v2 introduces **deterministic, software-simulated power-cut testing**.
 
@@ -256,89 +383,7 @@ A seed makes crash-point selection deterministic for reproducible testing.
 
 See the [documentation index](docs/README.md) for the architecture, trace format, instrumentation SDK, recovery model, CLI, and report schema.
 
-## Download
-
-Grab the latest version from the [Releases page](https://github.com/sharanyashetty013-droid/midsave/releases/latest):
-
-| Your computer        | Download                            |
-| -------------------- | ----------------------------------- |
-| Windows (most PCs)   | `midsave_x.x.x_windows_amd64.zip`   |
-| Mac (Apple M1/M2/M3) | `midsave_x.x.x_darwin_arm64.tar.gz` |
-| Mac (Intel)          | `midsave_x.x.x_darwin_amd64.tar.gz` |
-| Linux                | `midsave_x.x.x_linux_amd64.tar.gz`  |
-
-Unzip it and run:
-
-```bash
-midsave --app <your-app> --check <your-checker>
-```
-
-> **Note:** midsave isn't code-signed yet, so Windows may show "Windows protected your PC". Click **More info → Run anyway**. On Mac, right-click → **Open** the first time.
-
-## Try it in 60 seconds
-
-```bash
-git clone https://github.com/sharanyashetty013-droid/midsave.git
-cd midsave
-
-go build -o bin/badwriter.exe ./examples/badwriter
-go build -o bin/check.exe ./examples/check
-
-go run ./cmd/midsave --app bin/badwriter.exe --check bin/check.exe --clean data.txt --runs 10
-```
-
-> On Mac/Linux, drop the `.exe`.
-
-### CLI flags
-
-| Flag         | What it does                                 | Default   |
-| ------------ | -------------------------------------------- | --------- |
-| `--app`      | Program to crash-test                        | Required  |
-| `--check`    | Program that checks the recovered data       | Required  |
-| `--clean`    | File to delete before each run               | None      |
-| `--quiet`    | Show summaries and failure details only. JSON output is unchanged. | `false` |
-| `--runs`     | Number of test runs                          | `10`      |
-| `--seed`     | Reproduce deterministic crash selection      | Random    |
-| `--min-wait` | shortest time before the kill | `200ms` |
-| `--max-wait` | kill before this much time passes | `2200ms` |
-| `--version`  | Print version and exit                       |           |
-| `--mode`     | Execution mode: `kill` or `power-cut`        | `kill`    |
-| `--trace`    | Trace file to replay in power-cut mode       | None      |
-| `--strategy` | Crash selection strategy: `barrier` or `any` | `barrier` |
-
-`--trace` and `--strategy` are power-cut-specific options.
-
-### Try the Python example
-
-On macOS or Linux with Python 3, start from the repository root:
-
-```sh
-go build -o bin/midsave ./cmd/midsave
-work_dir="$(mktemp -d)"
-cp bin/midsave examples/python/writer.py examples/python/check.py "$work_dir/"
-cd "$work_dir"
-
-./midsave --app ./writer.py --check ./check.py --clean data.txt --runs 3 --seed 7
-
-MIDSAVE_TORN_WRITE=1 ./midsave --app ./writer.py --check ./check.py --clean data.txt --runs 3 --seed 7
-```
-
-The first run writes each full record in one call. The second pauses after writing the number and before writing the newline. The checker reports a broken record when the writer is killed during that pause. Both runs use a temporary copy so `--clean data.txt` only removes the example data.
-
-On Windows (Git Bash), pass the command with its arguments in quotes:
-
-```sh
-go build -o bin/midsave.exe ./cmd/midsave
-mkdir -p /tmp/mstest
-cp bin/midsave.exe examples/python/*.py /tmp/mstest/
-cd /tmp/mstest
-
-./midsave.exe --app "python writer.py" --check "python check.py" --clean data.txt --runs 3 --seed 7
-
-MIDSAVE_TORN_WRITE=1 ./midsave.exe --app "python writer.py" --check "python check.py" --clean data.txt --runs 3 --seed 7
-```
-
-`--app` and `--check` can take commands with arguments, so you can test apps in different languages, such as `"node app.js"`.
+</details>
 
 ## Doesn't this already exist?
 
@@ -392,7 +437,7 @@ These limitations define the current simulation boundary. They do not mean every
 - [x] Go instrumentation SDK and reference workloads
 - [x] CLI integration for trace replay and live recording
 - [x] Power-cut reporting and CI validation
-- [ ] GitHub Action for third-party repositories
+- [x] GitHub Action for third-party repositories
 - [ ] SQLite and PostgreSQL examples
 - [ ] Instrumentation SDKs for additional languages
 - [ ] Expanded filesystem and storage-device models
