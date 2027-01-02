@@ -2,8 +2,10 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -107,5 +109,42 @@ func TestKeepBrokenPreservesPreCheckDataAcrossSessions(t *testing.T) {
 		if err != nil || string(got) != "ok\n" {
 			t.Fatalf("pre-check snapshot %s: %q, %v", file, got, err)
 		}
+	}
+}
+
+func TestKeepBrokenMissingFileStillCountsBrokenRuns(t *testing.T) {
+	t.Chdir(t.TempDir())
+	cmd := exec.Command(os.Args[0],
+		"--app", os.Args[0]+" helper-sleep", "--check", os.Args[0]+" helper-rewrite-broken",
+		"--clean", "data.txt", "--keep-broken", "evidence", "--runs", "2",
+		"--min-wait", "10ms", "--max-wait", "11ms", "--seed", "1", "--json",
+	)
+	cmd.Env = append(os.Environ(), "MIDSAVE_RUN_MAIN=1")
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+	out, err := cmd.Output()
+	if exit, ok := err.(*exec.ExitError); !ok || exit.ExitCode() != 1 {
+		t.Fatalf("expected exit 1 for broken runs, got %v; stderr: %s", err, &stderr)
+	}
+	var got report
+	if err := json.Unmarshal(out, &got); err != nil {
+		t.Fatalf("invalid JSON report: %v\n%s", err, out)
+	}
+	if got.Failed != 2 || len(got.Results) != 2 {
+		t.Fatalf("expected both broken runs to be reported: %+v", got)
+	}
+	for _, r := range got.Results {
+		if r.OK || r.FinishedEarly {
+			t.Fatalf("expected a broken run: %+v", r)
+		}
+		if !strings.Contains(stderr.String(), fmt.Sprintf("warning: run %d: no file to keep", r.Run)) {
+			t.Fatalf("missing warning for run %d: %s", r.Run, &stderr)
+		}
+	}
+	if data, err := os.ReadFile("data.txt"); err != nil || string(data) != "checker changed this" {
+		t.Fatalf("expected the checker-created file, got %q, %v", data, err)
+	}
+	if files, err := filepath.Glob(filepath.Join("evidence", "*", "run-*")); err != nil || len(files) != 0 {
+		t.Fatalf("unexpected snapshots of checker-created data: %v, %v", files, err)
 	}
 }

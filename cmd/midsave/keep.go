@@ -37,14 +37,17 @@ func (s *brokenSession) check(checker, clean string, run int) ([]byte, error) {
 
 	path := filepath.Join(s.dir, fmt.Sprintf("run-%d", run))
 	copyErr := copySnapshot(clean, path)
-	if copyErr != nil && !errors.Is(copyErr, os.ErrNotExist) {
-		return nil, fmt.Errorf("snapshot run %d: %w", run, copyErr)
+	if copyErr != nil {
+		var pathErr *os.PathError
+		if !errors.As(copyErr, &pathErr) || pathErr.Path != clean || !errors.Is(pathErr, os.ErrNotExist) {
+			return nil, fmt.Errorf("snapshot run %d: %w", run, copyErr)
+		}
 	}
 	out, err := cmd.Output()
 	if _, broken := err.(*exec.ExitError); broken {
 		if copyErr != nil {
 			// No pre-check file: don't save data the checker may have created.
-			return out, fmt.Errorf("snapshot run %d: %w", run, copyErr)
+			fmt.Fprintf(os.Stderr, "warning: run %d: no file to keep; %q was missing before the checker ran\n", run, clean)
 		}
 	} else if copyErr == nil {
 		if removeErr := os.Remove(path); removeErr != nil {
