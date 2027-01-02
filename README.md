@@ -202,6 +202,7 @@ The step fails when your data breaks.
 | `--app`      | Program to crash-test                        | Required  |
 | `--check`    | Program that checks the recovered data       | Required  |
 | `--clean`    | File to delete before each run               | None      |
+| `--keep-broken DIR` | Snapshot the `--clean` file before the checker runs; keep it only for a BROKEN result. Each session uses its own timestamped subfolder: `DIR/<session>/run-N` (N starts at 1), so DIR can be reused. Requires `--clean`. | Off |
 | `--quiet`    | Show summaries and failure details only. JSON output is unchanged. | `false` |
 | `--runs`     | Number of test runs                          | `10`      |
 | `--seed`     | Reproduce deterministic crash selection      | Random    |

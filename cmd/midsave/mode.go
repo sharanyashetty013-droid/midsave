@@ -15,15 +15,16 @@ import (
 
 // powerCutOptions configures a power-cut execution path.
 type powerCutOptions struct {
-	app       string
-	check     string
-	clean     string
-	runs      int
-	seed      int64
-	jsonOut   bool
-	quiet     bool
-	tracePath string
-	strategy  string
+	app           string
+	check         string
+	clean         string
+	keepBrokenDir string
+	runs          int
+	seed          int64
+	jsonOut       bool
+	quiet         bool
+	tracePath     string
+	strategy      string
 }
 
 // parseStrategy maps a CLI string to a crash.Strategy.
@@ -72,6 +73,7 @@ func runPowerCutReplay(opts powerCutOptions, strategy crash.Strategy) int {
 		fmt.Println("strategy:", strategy)
 	}
 
+	snapshots := brokenSession{root: opts.keepBrokenDir}
 	failed := 0
 	var results []runResult
 	engine := crash.NewEngine(strategy)
@@ -140,8 +142,7 @@ func runPowerCutReplay(opts powerCutOptions, strategy crash.Strategy) int {
 			continue
 		}
 
-		checkParts := strings.Fields(opts.check)
-		out, err := exec.Command(checkParts[0], checkParts[1:]...).Output()
+		out, err := snapshots.check(opts.check, opts.clean, i)
 		msg := strings.TrimSpace(string(out))
 
 		if err == nil {
@@ -195,6 +196,7 @@ func runPowerCutLive(opts powerCutOptions, strategy crash.Strategy) int {
 		fmt.Println("strategy:", strategy)
 	}
 
+	snapshots := brokenSession{root: opts.keepBrokenDir}
 	failed := 0
 	var results []runResult
 	engine := crash.NewEngine(strategy)
@@ -331,8 +333,7 @@ func runPowerCutLive(opts powerCutOptions, strategy crash.Strategy) int {
 			continue
 		}
 
-		checkParts := strings.Fields(opts.check)
-		out, err := exec.Command(checkParts[0], checkParts[1:]...).Output()
+		out, err := snapshots.check(opts.check, opts.clean, i)
 		msg := strings.TrimSpace(string(out))
 
 		if err == nil {
